@@ -34,7 +34,8 @@ export const groceryNavSections: NavSection[] = [
                 items: [
                     { title: 'All Products', href: null, disabled: true, badge: 'Soon', permission: 'grocery.products.view' },
                     { title: 'Add Product', href: null, disabled: true, badge: 'Soon', permission: 'grocery.products.create' },
-                    { title: 'Categories', href: '/grocery/categories', permission: 'grocery.categories.view' },
+                    { title: 'Products', href: '/grocery/products', permission: 'grocery.products.view' },
+    { title: 'Categories', href: '/grocery/categories', permission: 'grocery.categories.view' },
                     { title: 'Subcategories', href: '/grocery/subcategories', permission: 'grocery.subcategories.view' },
                     { title: 'Brands', href: '/grocery/brands', permission: 'grocery.brands.view' },
                     { title: 'Units and Conversions', href: '/grocery/units', permission: 'grocery.units.view' },

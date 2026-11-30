@@ -7,10 +7,12 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Modules\Grocery\Models\Brand;
 use Modules\Grocery\Models\Category;
+use Modules\Grocery\Models\Product;
 use Modules\Grocery\Models\Unit;
 use Modules\Grocery\Models\UnitConversion;
 use Modules\Grocery\Policies\BrandPolicy;
 use Modules\Grocery\Policies\CategoryPolicy;
+use Modules\Grocery\Policies\ProductPolicy;
 use Modules\Grocery\Policies\UnitConversionPolicy;
 use Modules\Grocery\Policies\UnitPolicy;
 use Nwidart\Modules\Traits\PathNamespace;
@@ -34,6 +36,7 @@ class GroceryServiceProvider extends ServiceProvider
         Gate::policy(Brand::class, BrandPolicy::class);
         Gate::policy(Unit::class, UnitPolicy::class);
         Gate::policy(UnitConversion::class, UnitConversionPolicy::class);
+        Gate::policy(Product::class, ProductPolicy::class);
 
         $this->registerCommands();
         $this->registerCommandSchedules();

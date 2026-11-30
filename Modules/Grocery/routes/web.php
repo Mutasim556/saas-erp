@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Grocery\Http\Controllers\BrandController;
 use Modules\Grocery\Http\Controllers\CategoryController;
 use Modules\Grocery\Http\Controllers\GroceryController;
+use Modules\Grocery\Http\Controllers\ProductController;
 use Modules\Grocery\Http\Controllers\SubcategoryController;
 use Modules\Grocery\Http\Controllers\UnitController;
 use Modules\Grocery\Http\Controllers\UnitConversionController;
@@ -67,5 +68,17 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
         Route::get('/{unitConversion}/edit', [UnitConversionController::class, 'edit'])->name('edit');
         Route::match(['put', 'patch', 'post'], '/{unitConversion}', [UnitConversionController::class, 'update'])->name('update');
         Route::patch('/{unitConversion}/status', [UnitConversionController::class, 'updateStatus'])->name('status');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/products')->name('grocery.products.')->group(function () {
+        Route::get('/', [ProductController::class, 'index'])->name('index');
+        Route::get('/create', [ProductController::class, 'create'])->name('create');
+        Route::post('/', [ProductController::class, 'store'])->name('store');
+        Route::get('/{product}', [ProductController::class, 'show'])->name('show');
+        Route::get('/{product}/edit', [ProductController::class, 'edit'])->name('edit');
+        Route::match(['put', 'patch', 'post'], '/{product}', [ProductController::class, 'update'])->name('update');
+        Route::patch('/{product}/status', [ProductController::class, 'updateStatus'])->name('status');
+        Route::patch('/{product}/archive', [ProductController::class, 'archive'])->name('archive');
+        Route::patch('/{product}/restore', [ProductController::class, 'restore'])->name('restore');
     });
 });
