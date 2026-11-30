@@ -1,0 +1,188 @@
+import { type ModuleShellConfig, type NavSection } from '@/types/navigation';
+import {
+    BarChart3,
+    Boxes,
+    LayoutDashboard,
+    Package,
+    Settings,
+    ShoppingBag,
+    ShoppingBasket,
+    ShoppingCart,
+    Truck,
+    Users,
+    Wallet,
+} from 'lucide-react';
+
+export const groceryNavSections: NavSection[] = [
+    {
+        label: 'WORKSPACE',
+        items: [
+            {
+                title: 'Dashboard',
+                href: '/grocery',
+                icon: LayoutDashboard,
+            },
+        ],
+    },
+    {
+        label: 'PRODUCT MANAGEMENT',
+        groups: [
+            {
+                title: 'Products',
+                icon: Package,
+                defaultOpen: false,
+                items: [
+                    { title: 'All Products', href: null, disabled: true, badge: 'Soon', permission: 'grocery.products.view' },
+                    { title: 'Add Product', href: null, disabled: true, badge: 'Soon', permission: 'grocery.products.create' },
+                    { title: 'Categories', href: '/grocery/categories', permission: 'grocery.categories.view' },
+                    { title: 'Subcategories', href: '/grocery/subcategories', permission: 'grocery.subcategories.view' },
+                    { title: 'Brands', href: '/grocery/brands', permission: 'grocery.brands.view' },
+                    { title: 'Units and Conversions', href: '/grocery/units', permission: 'grocery.units.view' },
+    { title: 'Unit Conversions', href: '/grocery/unit-conversions', permission: 'grocery.unit-conversions.view' },
+                    { title: 'Product Pricing', href: null, disabled: true, badge: 'Soon', permission: 'grocery.pricing.view' },
+                    { title: 'Barcode Labels', href: null, disabled: true, badge: 'Soon', permission: 'grocery.labels.view' },
+                ],
+            },
+        ],
+    },
+    {
+        label: 'BUSINESS OPERATIONS',
+        groups: [
+            {
+                title: 'Purchases',
+                icon: ShoppingBag,
+                defaultOpen: false,
+                items: [
+                    { title: 'Purchase List', href: null, disabled: true, badge: 'Soon', permission: 'grocery.purchases.view' },
+                    { title: 'New Purchase', href: null, disabled: true, badge: 'Soon', permission: 'grocery.purchases.create' },
+                    { title: 'Purchase Orders', href: null, disabled: true, badge: 'Soon', permission: 'grocery.purchase_orders.view' },
+                    { title: 'Purchase Returns', href: null, disabled: true, badge: 'Soon', permission: 'grocery.purchase_returns.view' },
+                ],
+            },
+            {
+                title: 'Sales',
+                icon: ShoppingCart,
+                defaultOpen: false,
+                items: [
+                    { title: 'POS', href: null, disabled: true, badge: 'Soon', permission: 'grocery.pos.access' },
+                    { title: 'Sales List', href: null, disabled: true, badge: 'Soon', permission: 'grocery.sales.view' },
+                    { title: 'New Sale', href: null, disabled: true, badge: 'Soon', permission: 'grocery.sales.create' },
+                    { title: 'Held Invoices', href: null, disabled: true, badge: 'Soon', permission: 'grocery.sales.hold' },
+                    { title: 'Sales Returns', href: null, disabled: true, badge: 'Soon', permission: 'grocery.sales_returns.view' },
+                ],
+            },
+            {
+                title: 'Inventory',
+                icon: Boxes,
+                defaultOpen: false,
+                items: [
+                    { title: 'Current Stock', href: null, disabled: true, badge: 'Soon', permission: 'grocery.stock.view' },
+                    { title: 'Stock Ledger', href: null, disabled: true, badge: 'Soon', permission: 'grocery.stock.ledger' },
+                    { title: 'Opening Stock', href: null, disabled: true, badge: 'Soon', permission: 'grocery.stock.opening' },
+                    { title: 'Warehouses', href: '/businesses/warehouses', permission: 'grocery.warehouses.view' },
+                    { title: 'Stock Transfers', href: null, disabled: true, badge: 'Soon', permission: 'grocery.transfers.view' },
+                    { title: 'Stock Adjustments', href: null, disabled: true, badge: 'Soon', permission: 'grocery.adjustments.view' },
+                    { title: 'Physical Stock Count', href: null, disabled: true, badge: 'Soon', permission: 'grocery.counts.view' },
+                    { title: 'Batch Management', href: null, disabled: true, badge: 'Soon', permission: 'grocery.batches.view' },
+                    { title: 'Repacking', href: null, disabled: true, badge: 'Soon', permission: 'grocery.repacking.view' },
+                    { title: 'Damage and Wastage', href: null, disabled: true, badge: 'Soon', permission: 'grocery.wastage.view' },
+                    { title: 'Expiry Management', href: null, disabled: true, badge: 'Soon', permission: 'grocery.expiry.view' },
+                    { title: 'Low Stock Alerts', href: null, disabled: true, badge: 'Soon', permission: 'grocery.low_stock.view' },
+                ],
+            },
+        ],
+    },
+    {
+        label: 'RELATIONSHIPS',
+        groups: [
+            {
+                title: 'Customers',
+                icon: Users,
+                defaultOpen: false,
+                items: [
+                    { title: 'Customer List', href: null, disabled: true, badge: 'Soon', permission: 'grocery.customers.view' },
+                    { title: 'Customer Ledger', href: null, disabled: true, badge: 'Soon', permission: 'grocery.customers.ledger' },
+                    { title: 'Due Collection', href: null, disabled: true, badge: 'Soon', permission: 'grocery.customers.collect' },
+                ],
+            },
+            {
+                title: 'Suppliers',
+                icon: Truck,
+                defaultOpen: false,
+                items: [
+                    { title: 'Supplier List', href: null, disabled: true, badge: 'Soon', permission: 'grocery.suppliers.view' },
+                    { title: 'Supplier Ledger', href: null, disabled: true, badge: 'Soon', permission: 'grocery.suppliers.ledger' },
+                    { title: 'Supplier Payments', href: null, disabled: true, badge: 'Soon', permission: 'grocery.suppliers.pay' },
+                ],
+            },
+        ],
+    },
+    {
+        label: 'FINANCIAL MANAGEMENT',
+        groups: [
+            {
+                title: 'Accounts',
+                icon: Wallet,
+                defaultOpen: false,
+                items: [
+                    { title: 'Expenses', href: null, disabled: true, badge: 'Soon', permission: 'grocery.expenses.view' },
+                    { title: 'Cashbook', href: null, disabled: true, badge: 'Soon', permission: 'grocery.cashbook.view' },
+                    { title: 'Payments', href: null, disabled: true, badge: 'Soon', permission: 'grocery.payments.view' },
+                    { title: 'Cash Registers', href: null, disabled: true, badge: 'Soon', permission: 'grocery.registers.view' },
+                    { title: 'Daily Closing', href: null, disabled: true, badge: 'Soon', permission: 'grocery.closing.view' },
+                ],
+            },
+        ],
+    },
+    {
+        label: 'ANALYTICS',
+        groups: [
+            {
+                title: 'Reports',
+                icon: BarChart3,
+                defaultOpen: false,
+                items: [
+                    { title: 'Sales Reports', href: null, disabled: true, badge: 'Soon', permission: 'grocery.reports.sales' },
+                    { title: 'Purchase Reports', href: null, disabled: true, badge: 'Soon', permission: 'grocery.reports.purchases' },
+                    { title: 'Inventory Reports', href: null, disabled: true, badge: 'Soon', permission: 'grocery.reports.inventory' },
+                    { title: 'Profit Reports', href: null, disabled: true, badge: 'Soon', permission: 'grocery.reports.profit' },
+                    { title: 'Customer Due Reports', href: null, disabled: true, badge: 'Soon', permission: 'grocery.reports.customer_dues' },
+                    { title: 'Supplier Due Reports', href: null, disabled: true, badge: 'Soon', permission: 'grocery.reports.supplier_dues' },
+                ],
+            },
+        ],
+    },
+    {
+        label: 'ADMINISTRATION',
+        groups: [
+            {
+                title: 'Settings',
+                icon: Settings,
+                defaultOpen: false,
+                items: [
+                    { title: 'Grocery Settings', href: null, disabled: true, badge: 'Soon', permission: 'grocery.settings.manage' },
+                    { title: 'Shops', href: '/businesses/shops', permission: 'business.shops.view' },
+                    { title: 'Employees', href: null, disabled: true, badge: 'Soon', permission: 'business.employees.view' },
+                    { title: 'Roles and Permissions', href: null, disabled: true, badge: 'Soon', permission: 'business.roles.view' },
+                ],
+            },
+        ],
+    },
+];
+
+export const groceryShellConfig: ModuleShellConfig = {
+    name: 'Grocery',
+    identifier: 'grocery',
+    icon: ShoppingBasket,
+    accentColorVar: '--grocery-primary',
+    homeHref: '/grocery',
+    navSections: groceryNavSections,
+    availableModules: [
+        {
+            name: 'Grocery',
+            identifier: 'grocery',
+            href: '/grocery',
+            icon: ShoppingBasket,
+        },
+    ],
+};

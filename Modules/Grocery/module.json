@@ -1,0 +1,12 @@
+{
+    "name": "Grocery",
+    "alias": "grocery",
+    "version": "1.0.0",
+    "description": "Grocery inventory and retail management.",
+    "keywords": ["grocery", "inventory", "pos", "retail"],
+    "priority": 0,
+    "providers": [
+        "Modules\\Grocery\\Providers\\GroceryServiceProvider"
+    ],
+    "files": []
+}

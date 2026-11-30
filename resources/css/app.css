@@ -1,0 +1,490 @@
+@import 'tailwindcss';
+
+@plugin 'tailwindcss-animate';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../Modules/*/resources/js/**/*.{ts,tsx,js,jsx}';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+    --grocery-primary: #059669;
+    --grocery-secondary: #6366f1;
+    --grocery-accent: #f59e0b;
+    --grocery-info: #0ea5e9;
+    --grocery-success: #22c55e;
+    --grocery-danger: #ef4444;
+}
+
+.dark {
+    --grocery-primary: #10b981;
+    --grocery-secondary: #818cf8;
+    --grocery-accent: #fbbf24;
+    --grocery-info: #38bdf8;
+    --grocery-success: #4ade80;
+    --grocery-danger: #f87171;
+}
+
+@theme {
+    --font-sans:
+        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar-background);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/*
+  The default border color has changed to `currentColor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentColor);
+    }
+}
+
+:root {
+    --background: hsl(0, 0%, 100%);
+    --foreground: hsl(0, 0%, 3.9%);
+    --card: hsl(0, 0%, 100%);
+    --card-foreground: hsl(0, 0%, 3.9%);
+    --popover: hsl(0, 0%, 100%);
+    --popover-foreground: hsl(0, 0%, 3.9%);
+    --primary: hsl(0, 0%, 9%);
+    --primary-foreground: hsl(0, 0%, 98%);
+    --secondary: hsl(0, 0%, 96.1%);
+    --secondary-foreground: hsl(0, 0%, 9%);
+    --muted: hsl(0, 0%, 96.1%);
+    --muted-foreground: hsl(0, 0%, 45.1%);
+    --accent: hsl(0, 0%, 96.1%);
+    --accent-foreground: hsl(0, 0%, 9%);
+    --destructive: hsl(0, 84.2%, 60.2%);
+    --destructive-foreground: hsl(0, 0%, 98%);
+    --border: hsl(0, 0%, 92.8%);
+    --input: hsl(0, 0%, 89.8%);
+    --ring: hsl(0, 0%, 3.9%);
+    --chart-1: hsl(12, 76%, 61%);
+    --chart-2: hsl(173, 58%, 39%);
+    --chart-3: hsl(197, 37%, 24%);
+    --chart-4: hsl(43, 74%, 66%);
+    --chart-5: hsl(27, 87%, 67%);
+    --radius: 0.5rem;
+    --sidebar-background: hsl(0, 0%, 98%);
+    --sidebar-foreground: hsl(240, 5.3%, 30%);
+    --sidebar-primary: hsl(0, 0%, 10%);
+    --sidebar-primary-foreground: hsl(0, 0%, 98%);
+    --sidebar-accent: hsl(0, 0%, 94%);
+    --sidebar-accent-foreground: hsl(0, 0%, 30%);
+    --sidebar-border: hsl(0, 0%, 91%);
+    --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+}
+
+.dark {
+    --background: hsl(0, 0%, 3.9%);
+    --foreground: hsl(0, 0%, 98%);
+    --card: hsl(0, 0%, 3.9%);
+    --card-foreground: hsl(0, 0%, 98%);
+    --popover: hsl(0, 0%, 3.9%);
+    --popover-foreground: hsl(0, 0%, 98%);
+    --primary: hsl(0, 0%, 98%);
+    --primary-foreground: hsl(0, 0%, 9%);
+    --secondary: hsl(0, 0%, 14.9%);
+    --secondary-foreground: hsl(0, 0%, 98%);
+    --muted: hsl(0, 0%, 6.9%);
+    --muted-foreground: hsl(0, 0%, 63.9%);
+    --accent: hsl(0, 0%, 14.9%);
+    --accent-foreground: hsl(0, 0%, 98%);
+    --destructive: hsl(0, 84%, 60%);
+    --destructive-foreground: hsl(0, 0%, 98%);
+    --border: hsl(0, 0%, 14.9%);
+    --input: hsl(0, 0%, 14.9%);
+    --ring: hsl(0, 0%, 83.1%);
+    --chart-1: hsl(220, 70%, 50%);
+    --chart-2: hsl(160, 60%, 45%);
+    --chart-3: hsl(30, 80%, 55%);
+    --chart-4: hsl(280, 65%, 60%);
+    --chart-5: hsl(340, 75%, 55%);
+    --sidebar-background: hsl(0, 0%, 7%);
+    --sidebar-foreground: hsl(0, 0%, 80%);
+    --sidebar-primary: hsl(360, 100%, 100%);
+    --sidebar-primary-foreground: hsl(0, 0%, 100%);
+    --sidebar-accent: hsl(0, 0%, 15.9%);
+    --sidebar-accent-foreground: hsl(240, 4.8%, 95.9%);
+    --sidebar-border: hsl(0, 0%, 15.9%);
+    --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+}
+
+/* ==========================================================================
+   UI-001: Centralized ERP Theme System, Colored Sidebar & Workspace Gradient
+   ========================================================================== */
+:root,
+[data-theme='emerald'] {
+    --theme-primary: #047857;
+    --theme-primary-dark: #043c2c;
+    --theme-sidebar-gradient: linear-gradient(180deg, #043c2c 0%, #065f46 60%, #047857 100%);
+    --theme-topbar-gradient: linear-gradient(90deg, #043c2c 0%, #047857 100%);
+    --theme-workspace-gradient: linear-gradient(135deg, #e6f5ed 0%, #f8fafc 50%, #e0f2fe 100%);
+    --primary: var(--theme-primary);
+    --primary-foreground: #ffffff;
+    --ring: var(--theme-primary);
+}
+
+[data-theme='indigo'] {
+    --theme-primary: #4338ca;
+    --theme-primary-dark: #24205f;
+    --theme-sidebar-gradient: linear-gradient(180deg, #24205f 0%, #3730a3 60%, #4338ca 100%);
+    --theme-topbar-gradient: linear-gradient(90deg, #24205f 0%, #4338ca 100%);
+    --theme-workspace-gradient: linear-gradient(135deg, #eeedfc 0%, #f8fafc 50%, #f5e8ff 100%);
+    --primary: var(--theme-primary);
+    --primary-foreground: #ffffff;
+    --ring: var(--theme-primary);
+}
+
+[data-theme='ocean'] {
+    --theme-primary: #0369a1;
+    --theme-primary-dark: #082f49;
+    --theme-sidebar-gradient: linear-gradient(180deg, #082f49 0%, #075985 60%, #0369a1 100%);
+    --theme-topbar-gradient: linear-gradient(90deg, #082f49 0%, #0369a1 100%);
+    --theme-workspace-gradient: linear-gradient(135deg, #e4f2fc 0%, #f8fafc 50%, #ecfdf5 100%);
+    --primary: var(--theme-primary);
+    --primary-foreground: #ffffff;
+    --ring: var(--theme-primary);
+}
+
+[data-theme='violet'] {
+    --theme-primary: #6d28d9;
+    --theme-primary-dark: #3b0764;
+    --theme-sidebar-gradient: linear-gradient(180deg, #3b0764 0%, #5b21b6 60%, #6d28d9 100%);
+    --theme-topbar-gradient: linear-gradient(90deg, #3b0764 0%, #6d28d9 100%);
+    --theme-workspace-gradient: linear-gradient(135deg, #f0e9fc 0%, #f8fafc 50%, #fce7f3 100%);
+    --primary: var(--theme-primary);
+    --primary-foreground: #ffffff;
+    --ring: var(--theme-primary);
+}
+
+[data-theme='teal'] {
+    --theme-primary: #0f766e;
+    --theme-primary-dark: #042f2e;
+    --theme-sidebar-gradient: linear-gradient(180deg, #042f2e 0%, #115e59 60%, #0f766e 100%);
+    --theme-topbar-gradient: linear-gradient(90deg, #042f2e 0%, #0f766e 100%);
+    --theme-workspace-gradient: linear-gradient(135deg, #e0f5f1 0%, #f8fafc 50%, #e0f2fe 100%);
+    --primary: var(--theme-primary);
+    --primary-foreground: #ffffff;
+    --ring: var(--theme-primary);
+}
+
+.dark {
+    --theme-workspace-gradient: linear-gradient(135deg, #0f172a 0%, #111827 50%, #10251f 100%);
+}
+
+.erp-workspace-bg {
+    background: var(--theme-workspace-gradient);
+}
+
+[data-sidebar='sidebar'] {
+    background: var(--theme-sidebar-gradient) !important;
+    color: #ffffff !important;
+    border-radius: 0.75rem;
+}
+
+[data-sidebar='sidebar'] [data-sidebar='group-label'] {
+    color: #cbd5e1 !important;
+}
+
+[data-sidebar='sidebar'] .text-muted-foreground {
+    color: #e2e8f0 !important;
+}
+
+[data-sidebar='sidebar'] [data-sidebar='menu-button'],
+[data-sidebar='sidebar'] [data-sidebar='menu-sub-button'] {
+    color: #ffffff;
+    transition: background-color 180ms ease, color 180ms ease;
+}
+
+[data-sidebar='sidebar'] [data-sidebar='menu-button']:hover,
+[data-sidebar='sidebar'] [data-sidebar='menu-sub-button']:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+[data-sidebar='sidebar'] [data-sidebar='menu-button'][data-active='true'],
+[data-sidebar='sidebar'] [data-sidebar='menu-sub-button'][data-active='true'] {
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-sidebar='sidebar'] [data-sidebar='menu-button'],
+    [data-sidebar='sidebar'] [data-sidebar='menu-sub-button'] {
+        transition: none;
+    }
+}
+
+/* ==========================================================================
+   UI-005: Independent Topbar Palettes & Automatic Contrast
+   ========================================================================== */
+:root,
+[data-topbar='midnight'] {
+    --topbar-background-start: #0f172a;
+    --topbar-background-end: #334155;
+    --topbar-foreground: #ffffff;
+    --topbar-control-background: rgba(255, 255, 255, 0.12);
+    --topbar-control-hover: rgba(255, 255, 255, 0.22);
+    --topbar-control-border: rgba(255, 255, 255, 0.22);
+}
+
+[data-topbar='white'] {
+    --topbar-background-start: #ffffff;
+    --topbar-background-end: #f1f5f9;
+    --topbar-foreground: #0f172a;
+    --topbar-control-background: rgba(15, 23, 42, 0.05);
+    --topbar-control-hover: rgba(15, 23, 42, 0.1);
+    --topbar-control-border: rgba(15, 23, 42, 0.15);
+}
+
+[data-topbar='emerald'] {
+    --topbar-background-start: #064e3b;
+    --topbar-background-end: #047857;
+    --topbar-foreground: #ffffff;
+    --topbar-control-background: rgba(255, 255, 255, 0.12);
+    --topbar-control-hover: rgba(255, 255, 255, 0.22);
+    --topbar-control-border: rgba(255, 255, 255, 0.22);
+}
+
+[data-topbar='royal-blue'] {
+    --topbar-background-start: #1e3a8a;
+    --topbar-background-end: #1d4ed8;
+    --topbar-foreground: #ffffff;
+    --topbar-control-background: rgba(255, 255, 255, 0.12);
+    --topbar-control-hover: rgba(255, 255, 255, 0.22);
+    --topbar-control-border: rgba(255, 255, 255, 0.22);
+}
+
+[data-topbar='purple'] {
+    --topbar-background-start: #4c1d95;
+    --topbar-background-end: #6d28d9;
+    --topbar-foreground: #ffffff;
+    --topbar-control-background: rgba(255, 255, 255, 0.12);
+    --topbar-control-hover: rgba(255, 255, 255, 0.22);
+    --topbar-control-border: rgba(255, 255, 255, 0.22);
+}
+
+[data-topbar='rose'] {
+    --topbar-background-start: #881337;
+    --topbar-background-end: #be185d;
+    --topbar-foreground: #ffffff;
+    --topbar-control-background: rgba(255, 255, 255, 0.12);
+    --topbar-control-hover: rgba(255, 255, 255, 0.22);
+    --topbar-control-border: rgba(255, 255, 255, 0.22);
+}
+
+[data-topbar='amber'] {
+    --topbar-background-start: #f59e0b;
+    --topbar-background-end: #fcd34d;
+    --topbar-foreground: #422006;
+    --topbar-control-background: rgba(66, 32, 6, 0.08);
+    --topbar-control-hover: rgba(66, 32, 6, 0.15);
+    --topbar-control-border: rgba(66, 32, 6, 0.2);
+}
+
+[data-topbar='teal'] {
+    --topbar-background-start: #134e4a;
+    --topbar-background-end: #0f766e;
+    --topbar-foreground: #ffffff;
+    --topbar-control-background: rgba(255, 255, 255, 0.12);
+    --topbar-control-hover: rgba(255, 255, 255, 0.22);
+    --topbar-control-border: rgba(255, 255, 255, 0.22);
+}
+
+[data-topbar='soft-blue'] {
+    --topbar-background-start: #dbeafe;
+    --topbar-background-end: #e0f2fe;
+    --topbar-foreground: #1e3a8a;
+    --topbar-control-background: rgba(30, 58, 138, 0.08);
+    --topbar-control-hover: rgba(30, 58, 138, 0.15);
+    --topbar-control-border: rgba(30, 58, 138, 0.2);
+}
+
+[data-topbar='soft-mint'] {
+    --topbar-background-start: #d1fae5;
+    --topbar-background-end: #ecfdf5;
+    --topbar-foreground: #064e3b;
+    --topbar-control-background: rgba(6, 78, 59, 0.08);
+    --topbar-control-hover: rgba(6, 78, 59, 0.15);
+    --topbar-control-border: rgba(6, 78, 59, 0.2);
+}
+
+[data-topbar='indigo'] {
+    --topbar-background-start: #24205f;
+    --topbar-background-end: #4338ca;
+    --topbar-foreground: #ffffff;
+    --topbar-control-background: rgba(255, 255, 255, 0.12);
+    --topbar-control-hover: rgba(255, 255, 255, 0.22);
+    --topbar-control-border: rgba(255, 255, 255, 0.22);
+}
+
+[data-topbar='ocean'] {
+    --topbar-background-start: #082f49;
+    --topbar-background-end: #0369a1;
+    --topbar-foreground: #ffffff;
+    --topbar-control-background: rgba(255, 255, 255, 0.12);
+    --topbar-control-hover: rgba(255, 255, 255, 0.22);
+    --topbar-control-border: rgba(255, 255, 255, 0.22);
+}
+
+[data-topbar='violet'] {
+    --topbar-background-start: #3b0764;
+    --topbar-background-end: #6d28d9;
+    --topbar-foreground: #ffffff;
+    --topbar-control-background: rgba(255, 255, 255, 0.12);
+    --topbar-control-hover: rgba(255, 255, 255, 0.22);
+    --topbar-control-border: rgba(255, 255, 255, 0.22);
+}
+
+.erp-topbar {
+    background: linear-gradient(90deg, var(--topbar-background-start) 0%, var(--topbar-background-end) 100%) !important;
+    color: var(--topbar-foreground) !important;
+}
+
+[data-topbar-style='solid'] .erp-topbar {
+    background: var(--topbar-background-start) !important;
+}
+
+.erp-topbar nav,
+.erp-topbar nav a,
+.erp-topbar nav span,
+.erp-topbar nav svg {
+    color: var(--topbar-foreground) !important;
+}
+
+.erp-topbar button {
+    color: var(--topbar-foreground) !important;
+    border-color: var(--topbar-control-border) !important;
+    background-color: var(--topbar-control-background) !important;
+}
+
+.erp-topbar button span,
+.erp-topbar button svg {
+    color: var(--topbar-foreground) !important;
+}
+
+.erp-topbar button:hover {
+    background-color: var(--topbar-control-hover) !important;
+    color: var(--topbar-foreground) !important;
+}
+
+.erp-topbar kbd {
+    background-color: var(--topbar-control-background) !important;
+    color: var(--topbar-foreground) !important;
+    border-color: var(--topbar-control-border) !important;
+}
+
+/* ==========================================================================
+   UI-006: Theme-Aware Slim Scrollbars (Sidebar & Main Scroll Region)
+   ========================================================================== */
+[data-sidebar='content'] {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+}
+
+[data-sidebar='content']::-webkit-scrollbar {
+    width: 5px;
+}
+
+[data-sidebar='content']::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+[data-sidebar='content']::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.25);
+    border-radius: 9999px;
+}
+
+[data-sidebar='content']::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, 0.45);
+}
+
+.erp-scroll-region {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+}
+
+.erp-scroll-region::-webkit-scrollbar {
+    width: 6px;
+}
+
+.erp-scroll-region::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.erp-scroll-region::-webkit-scrollbar-thumb {
+    background-color: rgba(100, 116, 139, 0.35);
+    border-radius: 9999px;
+}
+
+.erp-scroll-region::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(100, 116, 139, 0.55);
+}

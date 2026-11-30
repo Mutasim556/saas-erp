@@ -1,0 +1,225 @@
+GROCERY-FIRST MODULAR ERP SAAS — DEVELOPMENT ROADMAP v2.0
+Bangladesh | Laravel + Inertia.js + React + TypeScript | Google Antigravity
+This roadmap supersedes v1.0. Complete ONE task at a time, not one entire phase.
+========================================================================
+
+1. PRODUCT VISION AND ARCHITECTURE
+Build Grocery first, then commercialize it using subscriptions. A business may own multiple shops and warehouses. Future Pharmacy and other modules must reuse platform services without depending on Grocery. Start with a modular monolith, a shared MySQL database and strict tenant isolation. Do not publicly onboard businesses before security and billing release gates pass.
+
+Stack: Laravel, compatible PHP, MySQL, Inertia.js, React, TypeScript, Tailwind CSS, Vite, Composer, npm, Git, Pest or PHPUnit. Prefer the compatible official Laravel React starter kit when appropriate; do not install a second authentication stack. Choose a compatible Laravel module package (e.g. Nwidart) or explicit service-provider-based modules after inspecting dependencies. Record exact versions and lockfiles. Do not use Vue or mix frontend frameworks. Redis and queue workers can be added when required.
+
+Target structure (create incrementally, not all at once):
+  app/                         Laravel bootstrap and shared integration
+  Modules/Core/                shared contracts and platform services
+  Modules/Business/            businesses, memberships, shops, warehouses
+  Modules/Grocery/             grocery domain, routes, controllers, services, migrations
+  Modules/Subscription/        future plans, entitlements and billing periods
+  Modules/Payment/             future subscription checkout and reconciliation
+  Modules/SuperAdmin/          future platform administration
+  Modules/Pharmacy/            future only; do not generate now
+  resources/js/                shared React layouts/components and Inertia entry point
+  docs/                        roadmap, progress, decisions, schema, business rules
+  AGENTS.md                    permanent project instructions
+
+Module React pages can live under Modules/Grocery/resources/js/Pages or a clearly namespaced resources/js/Pages/Grocery folder. Select one convention and configure Inertia/Vite page resolution explicitly. Shared layouts and UI components must not depend on Grocery. Keep domain logic server-side. Use named routes, validated Form Requests, policies and thin controllers. Inertia is the web delivery layer; a separate REST API is not required for the first release.
+
+Tenant model: users are identities; businesses are subscription owners; business_users are memberships; shops are outlets; warehouses are stock locations (shop-linked or central). Products are business-level; balances are location-level. Every tenant-owned relation must be scoped and checked. Never accept business_id or shop_id from a client as proof of authority. Context must also apply to jobs, cache, files, reports and exports. Use foreign keys, unique constraints and appropriate composite indexes. Test using two businesses and multiple shops before enabling real transactions.
+
+Grocery rules: maintain base-unit quantities, product-specific unit conversion snapshots, batch and expiry details, immutable posted stock movements and derived balances. Use decimal arithmetic, DB transactions, locks, idempotency and reversal documents. Prevent negative stock and expired product sales by default. Select consistent FIFO or weighted-average valuation before posting opening stock, and preserve COGS snapshots. Physical FEFO allocation and accounting valuation are distinct policies; document how they reconcile. BDT, English/Bangla, UTC storage with Asia/Dhaka display/business day. Handle loose rice/oil, sacks/cartons, retail/wholesale, customer credit and supplier dues. Verify applicable tax, payment and invoice rules before launch.
+
+2. WORKFLOW FOR ANTIGRAVITY (EVERY TASK)
+- Copy this roadmap to docs/GROCERY_ROADMAP.txt. Keep the old roadmap as archived reference only.
+- Read AGENTS.md, roadmap, progress and relevant decisions. Inspect existing code and git status.
+- Pick only the next task ID. Draft a small implementation plan: files, dependencies, migration, permissions, tests and rollback. Review before coding.
+- Implement only approved scope. Do not generate later modules. If a prerequisite is missing, stop and explain.
+- Run relevant automated tests, build frontend if changed, inspect browser if available and report actual results. Never claim a test ran when it did not.
+- Record task ID, status, files, commands, tests, risks and decisions in docs/DEVELOPMENT_PROGRESS.md. Review diff and commit after approval.
+- Do not overwrite an existing application, expose secrets, execute destructive commands, or access production without explicit approval. Never commit .env. Do not run migrate:fresh on an existing database.
+- Completion gate: acceptance criteria satisfied, tests pass, no unresolved blocking issue, human approval. Then move to the next ID. A failing task remains in progress.
+
+3. TASK-BY-TASK ROADMAP
+Each line contains a task and its minimum acceptance criterion. Earlier tasks are prerequisites unless explicitly marked optional. Every task also inherits the workflow above. Tables and services below are proposed, not a finalized schema; record exact decisions as each task is planned.
+
+PHASE 01 — APPLICATION FOUNDATION
+G001 | Initialize Laravel + Inertia React | Inspect PHP/Composer/Node/npm/Git and existing workspace. Select compatible supported versions. Install a clean app with React/TypeScript/Inertia starter where compatible; generated authentication may remain untouched. Verify application key exists, welcome page renders, frontend builds, Git ignores secrets. No custom domain features.
+G002 | Configure MySQL | Create or connect a dedicated local database and separate test database; verify connections and baseline migrations safely. Do not expose credentials.
+G003 | Modular architecture | Select compatible module package or custom providers, document namespace, route, migration, test and asset conventions; prove module discovery without domain features.
+G004 | Grocery module shell | Create only Grocery provider, routes, controller and one Inertia React page; prove module boot, page resolution, route naming and build.
+G005 | Shared layout | Responsive sidebar, header, breadcrumb and Grocery navigation placeholder; no dead links, no invented dashboard metrics; keyboard accessible.
+G006 | Authentication | Configure existing starter auth or implement login/logout/password reset and session security; test unauthenticated denial and successful login. Registration may be restricted to local pilot.
+G007 | Business membership | Create businesses/business_users and ownership roles; create demo businesses via seeders; tests prove membership and ownership checks.
+G008 | Shop management | Create shops scoped to business; owner can create/edit/archive/switch shop; foreign shop IDs rejected.
+G009 | Warehouse management | Create shop-linked or central warehouses; enforce same-business references; archive only without unresolved stock.
+G010 | Tenant and shop authorization | Resolve trusted tenant context, policies and shop assignments; scope routes, jobs and file paths; two-tenant tests deny all cross-tenant accesses. No business data endpoints before this gate.
+Gate: authenticated Grocery shell, two tenants, multiple shops, secure scope and passing backend/frontend checks.
+
+PHASE 02 — PRODUCT CATALOG
+G011 | Categories | grocery_categories with business_id, names in English/Bangla; scoped CRUD and duplicate rules.
+G012 | Subcategories | Parent relation, cycle prevention and tenant-safe hierarchy.
+G013 | Brands | Tenant-scoped optional brands, archive rather than breaking references.
+G014 | Units | Units and dimensions (mass, volume, count); define precision and allowed units.
+G015 | Unit conversions | Product-specific conversion factors; reject incompatible dimensions, zero/negative factors; exact decimal test for grams/kg, sacks and cartons.
+G016 | Product types | Loose and packaged products; define fractional vs integer quantities and base unit invariants.
+G017 | Products | grocery_products scoped catalog, base unit, category, brand, status, reorder settings; validation and search; no quantity column as source of truth.
+G018 | Variants | Define stock-keeping identity (SKU/variant), size/package variants; all inventory uses same identity.
+G019 | SKU | Tenant-unique SKU generation; race-safe uniqueness; preserve historical SKU references.
+G020 | Barcodes | Multiple codes per item/unit; enforce unambiguous scanning within tenant; manual entry fallback.
+G021 | Default pricing | Retail/wholesale and price history; decimal currency and effective dates.
+G022 | Shop overrides | Shop-specific pricing with deterministic default fallback; test tenant ownership.
+G023 | Import/export | Preview validation, duplicate policy, bounded imports, per-row errors and authorized tenant-only export; no stock bypass.
+Gate: create rice in kg with gram/sack units and packaged goods with carton/piece conversions; search and price correctly in two shops.
+
+PHASE 03 — INVENTORY ENGINE (CRITICAL)
+G024 | Stock movement schema | Immutable posted movements with tenant, location, item, batch/cost reference, signed base quantity, source type/id, user and time; unique posting key. Drafts separate from posted records.
+G025 | Stock balances | Unique tenant/location/item/batch key; available/reserved/on-hand definitions; reconcile against ledger. Design non-batch identity without nullable uniqueness loopholes.
+G026 | Inventory service | Sole stock posting path, transaction, deterministic locks, idempotent posting and rollback; test concurrent deductions and insufficient stock from day one.
+G027 | Opening stock | Define costing policy and cost layers first; post opening quantities with value, batch and evidence; prevent repeated opening posting.
+G028 | Batches | Lot identity, receipt/source, manufacture/expiry where applicable; tenant-safe location quantities and costs; no batch cross-link.
+G029 | Expiry | Near-expiry report and expired sellable-stock block; FEFO allocation policy for eligible batches, manual override only with permitted safe rules.
+G030 | Stock list | Warehouse and shop filtering, on-hand/available/in-transit distinctions; read-only ledger projection.
+G031 | Stock history | Running balances, source links, filters, user and reversal trace.
+G032 | Valuation | Implement consistent FIFO or weighted-average cost engine and valuation report; preserve cost layers on transfer; test cost reconciliation before purchase/sale posting.
+G033 | Concurrency and negative-stock verification | Stress test service with simultaneous requests, retries and duplicate keys; no oversell or partial commits.
+G034 | Low stock | Per-location thresholds and reorder list; distinguish available from on-hand.
+Gate: ledger = balances, exact units, immutable posting, concurrency and valuation tests pass.
+
+PHASE 04 — SUPPLIERS AND PURCHASES
+G035 | Suppliers | Business-scoped supplier directory and contact details.
+G036 | Supplier opening balances | Create payable ledger foundation now; opening payable/advance posted once with audit reference.
+G037 | Purchase drafts | Invoice header, shop/warehouse, supplier, dates, reference, state; drafts do not affect stock.
+G038 | Purchase lines | Item, unit, quantity, unit cost, discount, tax and batch; validated totals.
+G039 | Conversion snapshots | Persist original unit, conversion factor, base quantity and base cost; changing master conversion never changes history.
+G040 | Purchase posting | Atomically post stock, costs, supplier payable and any initial payment; retries safe; no draft stock; reversal rather than deletion.
+G041 | Landed costs and bonus goods | Allocate transport/loading/discounts with deterministic rounding; account for free units without corrupting cost.
+G042 | Supplier payments | Partial/full payments, payment allocation and advances; duplicate protection and receipts.
+G043 | Supplier ledger | Statement, opening balance, invoices, payments, returns and aging; reconcile balances.
+G044 | Purchase returns | Reference original purchase, enforce returnable quantities and available stock, preserve cost and correct payable/payment effects.
+G045 | Purchase orders/receiving | Optional PO and GRN workflow, partial receiving and matching; prevent double stock posting between receipt and invoice.
+Gate: buy a sack, reconcile base stock and payable, make partial payment, return goods and reconcile both ledgers.
+
+PHASE 05 — CUSTOMERS AND CREDIT
+G046 | Customers | Business-level customer directory, optional walk-in customer; protect personal data.
+G047 | Customer groups | Group pricing eligibility and scoped membership.
+G048 | Opening receivable | Customer ledger foundation, opening balances and audit reference; no duplicate posting.
+G049 | Credit limits | Configurable limits and approval permissions; server-side enforcement at posting.
+G050 | Customer ledger | Receivable charges, receipts, credit notes, balance and aging; no editable calculated balance.
+G051 | Due collection | Partial payments, allocations, advance balance policy, receipt and idempotency.
+G052 | Customer statements | Date range, shop origin, opening/closing balances; authorized export.
+Gate: reproduce a handwritten baki khata digitally and reconcile dues.
+
+PHASE 06 — SALES AND POS
+G053 | POS shell | React/Inertia keyboard-friendly layout, responsive search/cart/payment panels; draft UI only.
+G054 | Search and scan | Bangla/English search, SKU/barcode lookup, item/unit resolution; only sellable products.
+G055 | Cart | Add/edit/remove lines, fractional quantity validation; client totals preview only.
+G056 | Sale units | Server conversion snapshots; exact gram/kg and carton/piece handling.
+G057 | Price selection | Retail/wholesale/shop override and authorized manual price; snapshot at sale.
+G058 | Discounts and tax | Server recalculation, line/invoice discounts and configurable tax rounding; no universal assumed tax rate.
+G059 | Sale drafts | Unique invoice numbering policy, draft lines and state machine; no financial/stock effect before posting.
+G060 | Atomic sale posting | In one transaction validate payment allocation/credit, stock, batch, price and permissions; post sale, movements, COGS, payments and receivable. No live checkout until G061–G063 pass. Duplicate and concurrent requests must not double post.
+G061 | Payment methods | Cash, bKash, Nagad, Rocket, bank/card as recorded tender; actual gateway processing separate. Validate exact totals and references.
+G062 | Credit sales | Registered customer, credit limits and authorized override; post remaining receivable atomically.
+G063 | Mixed/partial payments | Multiple tenders, cash change, partial credit, no overpayment without advance policy; reconcile sale total.
+G064 | Sales returns | Reference original sale, cap quantity, restore only saleable stock, reverse original COGS, refund/credit audit; damaged return quarantined.
+G065 | Receipts | Thermal 58/80mm and A4 print layouts, Bangla fonts, invoice number and required tax fields; reprint without posting.
+G066 | Held invoices | Persist drafts, optional reservations with expiration, resume/revalidate pricing and stock.
+Gate: complete cash, digital-recorded and credit sales, mixed tender and return tests; verify stock, COGS and cash/receivable reconciliation.
+
+PHASE 07 — ADVANCED INVENTORY
+G067 | Stock transfer drafts | Source/destination locations, quantity and approval; same-tenant checks.
+G068 | Dispatch and receive | In-transit stock, partial receipt, discrepancy handling, preserved cost, idempotency; transfer does not create revenue or alter total business stock except approved loss.
+G069 | Adjustments | Reason, evidence, approval and stock movement; no direct balance edits.
+G070 | Physical stock counts | Count sessions, frozen/snapshot policy, discrepancy review and approved adjustment; prevent duplicate posting.
+G071 | Damage | Quarantine/write-off with reason and cost; unavailable for sale.
+G072 | Expired stock | Quarantine and authorized disposal/return; batch-specific audit.
+G073 | Wastage | Loss types, quantity, valuation and financial effect.
+G074 | Repacking | Consume bulk item and materials, create packed item/batch, allocate costs and record loss; test mass/cost conservation.
+G075 | Label printing | Internal barcode and product labels; price/weight formats, no duplicate ambiguous codes.
+G076 | Reorder suggestions | Threshold and sales-velocity inputs; user approval before purchase.
+Gate: transfer and repack stock without duplicating quantity/value; damage and count reconciliation pass.
+
+PHASE 08 — CASH AND FINANCIAL MANAGEMENT
+G077 | Expense categories | Tenant-scoped account/category mapping.
+G078 | Expenses | Draft/post/reverse, shop and payment method, supporting attachment and permissions.
+G079 | Registers | Shop-specific POS registers and assigned cashiers.
+G080 | Cash sessions | Opening float, expected cash, counted cash, variance and approval; distinguish cash from digital tenders.
+G081 | Cashbook | Derive from posted cash/payment events; reconciliation and reversal references.
+G082 | Payment history | Tender and allocation reporting, advances/refunds, no double counting.
+G083 | Costing verification | Verify earlier costing implementation across purchases, sales, transfers, repack and returns; no retroactive cost rewriting.
+G084 | COGS reporting | Use posted historical cost allocations; reconcile returned quantities and remaining inventory.
+G085 | Gross profit | Net sales less COGS; separate collections and revenue.
+G086 | Profit/loss | Expenses and loss adjustments; label operational estimates accurately. If full accounting is required, implement balanced journal entries and accountant-reviewed chart of accounts rather than calling a cashbook full accounting.
+Gate: reconcile cash, receivables, payables, inventory and profit on an end-to-end sample period.
+
+PHASE 09 — DASHBOARD AND REPORTS
+G087 | Dashboard | Actual authorized data only, date/shop filters, sales/stock/due/expiry indicators.
+G088 | Sales reports | Net sales, returns, discounts and tender summary; totals match posted invoices.
+G089 | Purchase reports | Supplier, category, shop and return summaries.
+G090 | Stock reports | Current, historical, movement, aging and valuation; reconcile ledger.
+G091 | Customer dues | Aging and outstanding balances.
+G092 | Supplier dues | Aging and outstanding balances.
+G093 | Profit reports | Item/shop/date gross profit and cost snapshots; restrict access.
+G094 | Expiry reports | Expired and near-expiry by batch and warehouse.
+G095 | Shop reports | Enforce assigned shop access, no unauthorized aggregation.
+G096 | Consolidated reports | Owner-only authorized business aggregation; exclude double-counted internal transfers.
+G097 | Exports | Excel/CSV/PDF as appropriate; tenant-scoped queued exports, private storage, permission check and CSV formula injection prevention.
+Gate: report totals reconcile to source transactions and no cross-tenant data leaks.
+
+PHASE 10 — GROCERY PILOT READINESS
+G098 | Employees | Business membership invitation, shop assignment, deactivate access without deleting history.
+G099 | Permissions | Refine owner/manager/cashier/stockkeeper/accountant privileges; enforce policies on every backend operation, not just menus.
+G100 | Shop security review | Cross-tenant and cross-shop ID attacks, reports, files, background jobs and cache tests.
+G101 | Audit | Extend foundational audit to changes in prices, approvals, payments, roles and settings; restrict access; avoid secrets in logs.
+G102 | Localization | English/Bangla labels, validation, numeric input, dates, BDT and print rendering; preserve locale across requests.
+G103 | Settings | Business/shop defaults, receipt, tax, costing lock and expiry settings; validate policy changes.
+G104 | End-to-end tests | Purchase -> sale -> return -> transfer -> dues -> reports; concurrency on real MySQL test DB, not only SQLite.
+G105 | Tenant penetration review | Independent security review of IDOR, injection, auth, CSRF, XSS and access; close critical findings.
+G106 | Performance | Pagination, indexes, query plans, N+1 avoidance, POS response testing; define measured targets.
+G107 | Backup/recovery | Encrypted backups, restore drill, migration rollback/forward-fix plan, private staging pilot. Do not open public registration yet.
+Gate: representative shop owner validates workflows; critical defects resolved, backup restored and security reviewed.
+
+PHASE 11 — COMMERCIAL SAAS INTEGRATION
+G108 | SuperAdmin | Separate platform role and routes, minimal access to tenant data, audited support access; no implicit bypass.
+G109 | Module registry | Separate installed module state from business entitlement; define Grocery key and future module contracts; no Pharmacy implementation.
+G110 | Subscription schema | Plans, plan versions/prices, features, subscriptions, subscription items, periods and invoices; business owns subscription, module entitlement per subscription item.
+G111 | Package management | Dynamic monthly/yearly BDT prices and versioned package configuration; existing paid terms preserved unless agreed.
+G112 | Features | Boolean module features and typed limits, explicit unlimited representation, default deny; central entitlement service.
+G113 | Resource quotas | Shops/employees/products/warehouses, active vs archived counting policy, transactional locking, atomic enforcement; multiple modules may share resources with documented quota rules.
+G114 | Activation and trial | Explicit lifecycle, expiry timestamps, trial policies and admin-granted pilot access; no payment from unverified client callbacks.
+G115 | Expiration | Grace/read-only/export/billing access policy; do not delete shops or records; enforce access in web and jobs as applicable.
+G116 | Subscription checkout | Select verified Bangladesh merchant gateway and docs; sandbox integration, server-side verification, amount/currency/invoice matching, webhook signature where supported, replay/idempotency protection and reconciliation. Separate SaaS payments from POS tender records.
+G117 | Renewal | Renewal invoices, payment confirmation, period extension exactly once, reminders and scheduler; do not assume automatic recurring payment support.
+G118 | Upgrade/downgrade/add-ons | Define proration and effective dates, preserve history, block new resources if over quota; never delete existing data.
+G119 | Subscriber dashboard | Current plan, module access, limits/usage, billing history, renewal, upgrade and export; owner permissions.
+G120 | Launch | Onboarding, verified pricing, terms/privacy/refund/data-retention policies, local tax review, HTTPS, secure secrets, CI/CD, queues/scheduler, monitoring, support, backup restore, staging checkout and pilot signoff; staged release.
+Gate: independent review of payments, tenancy and inventory; duplicate webhooks cannot extend twice; expired access and quota races tested; production readiness approved.
+
+PHASE 12 — OPTIONAL EXPANSION (NOT CURRENT SCOPE)
+G121 | Offline POS design | Device identity, sync idempotency, conflict resolution and oversell policies before implementation.
+G122 | Integrations | Weighing scales, printers, SMS, actual merchant POS integrations as independently approved tasks.
+G123 | Online storefront | Tenant-safe catalog, reservation, ordering, delivery and payment lifecycle.
+G124 | Shared inventory extraction | Only after proven reuse; contract and regression tests, no premature framework rewrite.
+G125 | Pharmacy discovery | Separate requirements and Bangladesh regulatory review; drug-specific data and workflows; module uses shared tenant/subscription contracts, not Grocery internals.
+
+4. MINIMUM TEST FIXTURES
+Business A with Shop A1 and A2; Business B with Shop B1. Owner A, cashier assigned A1, owner B. Product rice base kg, 1 sack = 50 kg, 1 gram = .001 kg; packaged item 1 carton = 24 pieces. Purchase 5 sacks -> 250 kg; sell 37.5 kg -> 212.5 kg; transfer 10 kg -> business total unchanged. Repeat a posting key -> no duplicate. Concurrent sales exceeding available stock -> only permissible quantity posts. Unauthorized IDs -> denied. Sale return -> original cost reversal and correct sellable/quarantine stock. Test customer partial payment and supplier partial payment against ledgers. Verify package shop limit with concurrent creation and payment webhook replay. All values illustrative.
+
+5. FIRST TASK PROMPT (COPY INTO ANTIGRAVITY)
+Act as a senior Laravel developer. Read docs/GROCERY_ROADMAP.txt. Work ONLY on G001. Inspect workspace and installed PHP, Composer, Node.js, npm and Git versions. Select a mutually compatible supported Laravel + Inertia.js + React + TypeScript + Tailwind stack; prefer the official compatible React starter kit. Inspect existing Laravel application if present; never overwrite it. Propose exact commands and file changes for my approval before installation. Initialize the app in the current project directory if empty, preserving roadmap/docs; if installer requires an empty directory, propose a safe staging approach. Configure APP_NAME and generate APP_KEY only if missing. Keep generated starter authentication unmodified. Verify frontend build, baseline tests (report database prerequisites if needed), and welcome page. Initialize Git if needed, ensure .env and secrets are ignored. Record exact versions and results in docs/DEVELOPMENT_PROGRESS.md. Do not create custom modules, tables, business features or subscriptions. Do not configure MySQL yet (G002); use only safe starter defaults for verification. Stop after G001 with commands, files, results, blockers and acceptance checklist. Do not continue automatically.
+
+6. REUSABLE NEXT-TASK PROMPT
+Read docs/GROCERY_ROADMAP.txt, AGENTS.md if present, and docs/DEVELOPMENT_PROGRESS.md. Inspect existing code and Git status. Work only on task [ID]. Confirm prior gate/prerequisites; prepare a plan for approval with schema, files, permissions, tests and rollback where applicable. After approval implement only this task, run tests and build as relevant, update progress and report actual results. Stop for my review. Do not implement later tasks or run destructive commands.
+
+7. PROGRESS TEMPLATE
+Task ID/title:
+Status: NOT STARTED / IN PROGRESS / BLOCKED / READY FOR REVIEW / APPROVED
+Prerequisites:
+Plan approved:
+Files changed:
+Database changes:
+Commands/tests/results:
+Manual verification:
+Decisions and risks:
+Review/commit reference:
+Next task (do not execute):
+
+START HERE: G001 only. If an existing Laravel app is present, verify it rather than creating a second project. G002 follows only after review. Grocery shell is G004. Build commercial SaaS functionality after Grocery pilot readiness. Exact framework versions, tax rules, gateway and commercial pricing remain to be verified; no software has been implemented by this roadmap.
