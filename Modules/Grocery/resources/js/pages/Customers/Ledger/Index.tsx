@@ -23,7 +23,7 @@ import { EmptyState } from '@/components/empty-state';
 import { ErpFilterBar, ErpSectionCard } from '@/components/erp-ui';
 import { PageHeader } from '@/components/page-header';
 import { type PaginationMeta } from '@/components/ServerPagination';
-import { StatCard } from '@/components/stat-card';
+import { MetricCard, MetricCardGrid } from '@/components/MetricCard';
 import { CustomerLedgerModal } from '../../../components/CustomerLedger/CustomerLedgerModal';
 import { CustomerCollectionModal } from '../../../components/CustomerLedger/CustomerCollectionModal';
 import { CustomerStatementModal } from '../../../components/CustomerLedger/CustomerStatementModal';
@@ -370,13 +370,38 @@ export default function CustomerLedgerIndex({
                 {/* ALL CUSTOMERS MODE */}
                 {viewMode === 'all_customers' && (
                     <>
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                            <StatCard title="Registered Customers" value={allCustomersSummary.totals.total_customers} subtitle="Non-walk-in" icon={Users} color="indigo" />
-                            <StatCard title="With Dues" value={allCustomersSummary.totals.customers_with_dues} subtitle="Active receivables" icon={AlertTriangle} color="amber" />
-                            <StatCard title="Gross Receivables" value={`BDT ${Number(allCustomersSummary.totals.gross_receivables).toLocaleString()}`} subtitle="Total owed" icon={ArrowUpRight} color="rose" />
-                            <StatCard title="Available Advances" value={`BDT ${Number(allCustomersSummary.totals.available_advances).toLocaleString()}`} subtitle="Customer credit" icon={ArrowDownLeft} color="emerald" />
-                            <StatCard title="Uninitialized" value={allCustomersSummary.totals.uninitialized_accounts} subtitle="Unknown history" icon={Clock} color="blue" />
-                        </div>
+                        <MetricCardGrid columns={5}>
+                            <MetricCard
+                                index={0}
+                                title="Registered Customers"
+                                value={allCustomersSummary.totals.total_customers}
+                                subtitle="Non-walk-in"
+                                icon={Users}
+                                color="indigo"
+                                active={initStatus === 'all'}
+                                onClick={() => {
+                                    setInitStatus('all');
+                                    router.get('/grocery/customers/ledger', { view_mode: 'all_customers', per_page: perPage }, { preserveState: true, replace: true });
+                                }}
+                            />
+                            <MetricCard index={1} title="With Dues" value={allCustomersSummary.totals.customers_with_dues} subtitle="Active receivables" icon={AlertTriangle} color="amber" />
+                            <MetricCard index={2} title="Gross Receivables" value={`BDT ${Number(allCustomersSummary.totals.gross_receivables).toLocaleString()}`} subtitle="Total owed" icon={ArrowUpRight} color="rose" />
+                            <MetricCard index={3} title="Available Advances" value={`BDT ${Number(allCustomersSummary.totals.available_advances).toLocaleString()}`} subtitle="Customer credit" icon={ArrowDownLeft} color="emerald" />
+                            <MetricCard
+                                index={4}
+                                title="Uninitialized"
+                                value={allCustomersSummary.totals.uninitialized_accounts}
+                                subtitle="Unknown history"
+                                icon={Clock}
+                                color="teal"
+                                active={initStatus === 'uninitialized'}
+                                onClick={() => {
+                                    const next = initStatus === 'uninitialized' ? 'all' : 'uninitialized';
+                                    setInitStatus(next);
+                                    router.get('/grocery/customers/ledger', { view_mode: 'all_customers', init_status: next !== 'all' ? next : undefined, per_page: perPage }, { preserveState: true, replace: true });
+                                }}
+                            />
+                        </MetricCardGrid>
 
                         <ErpFilterBar>
                             <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:max-w-2xl">
@@ -507,13 +532,13 @@ export default function CustomerLedgerIndex({
                             <EmptyState icon={BookOpen} title="No customer selected" description="Select a registered customer to view their financial ledger." />
                         ) : (
                             <>
-                                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                                    <StatCard title="Brought Forward" value={`BDT ${Number(ledger.summary.opening_balance).toLocaleString()}`} subtitle="Period start" icon={Clock} color="indigo" />
-                                    <StatCard title="Gross Receivables" value={`BDT ${Number(ledger.summary.gross_receivables).toLocaleString()}`} subtitle="Unpaid dues" icon={ArrowUpRight} color="rose" />
-                                    <StatCard title="Available Advances" value={`BDT ${Number(ledger.summary.available_advances).toLocaleString()}`} subtitle="Unapplied credit" icon={ArrowDownLeft} color="emerald" />
-                                    <StatCard title="Overdue Amount" value={`BDT ${Number(ledger.summary.overdue_amount).toLocaleString()}`} subtitle="Past due" icon={AlertTriangle} color="amber" />
-                                    <StatCard title="Closing Net" value={`BDT ${Number(ledger.summary.closing_balance).toLocaleString()}`} subtitle="Net position" icon={CheckCircle2} color="blue" />
-                                </div>
+                                <MetricCardGrid columns={5}>
+                                    <MetricCard index={0} title="Brought Forward" value={`BDT ${Number(ledger.summary.opening_balance).toLocaleString()}`} subtitle="Period start" icon={Clock} color="indigo" />
+                                    <MetricCard index={1} title="Gross Receivables" value={`BDT ${Number(ledger.summary.gross_receivables).toLocaleString()}`} subtitle="Unpaid dues" icon={ArrowUpRight} color="rose" />
+                                    <MetricCard index={2} title="Available Advances" value={`BDT ${Number(ledger.summary.available_advances).toLocaleString()}`} subtitle="Unapplied credit" icon={ArrowDownLeft} color="emerald" />
+                                    <MetricCard index={3} title="Overdue Amount" value={`BDT ${Number(ledger.summary.overdue_amount).toLocaleString()}`} subtitle="Past due" icon={AlertTriangle} color="amber" />
+                                    <MetricCard index={4} title="Closing Net" value={`BDT ${Number(ledger.summary.closing_balance).toLocaleString()}`} subtitle="Net position" icon={CheckCircle2} color="blue" />
+                                </MetricCardGrid>
 
                                 <div className="flex flex-wrap gap-2 border-b pb-2">
                                     <Button size="sm" variant={tab === 'statement' ? 'default' : 'ghost'} onClick={() => setTab('statement')}>Account Statement</Button>

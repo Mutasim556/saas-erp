@@ -24,7 +24,7 @@ import { type PaginationMeta } from '@/components/ServerPagination';
 import { EmptyState } from '@/components/empty-state';
 import { ErpFilterBar, ErpSectionCard } from '@/components/erp-ui';
 import { PageHeader } from '@/components/page-header';
-import { StatCard } from '@/components/stat-card';
+import { MetricCard, MetricCardGrid } from '@/components/MetricCard';
 import { StatusSwitch } from '@/components/status-switch';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -378,13 +378,74 @@ export default function CustomersIndex({ customers, stats, shops = [], filters, 
                     }
                 />
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                    <StatCard title="Total Customers" value={stats.total} subtitle="Business directory" icon={Users} color="emerald" />
-                    <StatCard title="Active" value={stats.active} subtitle="Available at POS" icon={CheckCircle2} color="blue" />
-                    <StatCard title="Individuals" value={stats.individual} subtitle="Personal buyers" icon={User} color="indigo" />
-                    <StatCard title="Organizations" value={stats.organization} subtitle="B2B / corporate" icon={Building2} color="amber" />
-                    <StatCard title="Wholesale Tier" value={stats.wholesale_pricing} subtitle="Pricing preference" icon={Tag} color="rose" />
-                </div>
+                <MetricCardGrid columns={5}>
+                    <MetricCard
+                        index={0}
+                        title="Total Customers"
+                        value={stats.total}
+                        subtitle="Business directory"
+                        icon={Users}
+                        color="emerald"
+                        active={status === 'all' && identityType === 'all' && pricingPreference === 'all'}
+                        onClick={resetFilters}
+                    />
+                    <MetricCard
+                        index={1}
+                        title="Active"
+                        value={stats.active}
+                        subtitle="Available at POS"
+                        icon={CheckCircle2}
+                        color="blue"
+                        active={status === 'active'}
+                        onClick={() => {
+                            const next = status === 'active' ? 'all' : 'active';
+                            setStatus(next);
+                            router.get('/grocery/customers', { status: next !== 'all' ? next : undefined }, { preserveState: true, replace: true });
+                        }}
+                    />
+                    <MetricCard
+                        index={2}
+                        title="Individuals"
+                        value={stats.individual}
+                        subtitle="Personal buyers"
+                        icon={User}
+                        color="indigo"
+                        active={identityType === 'individual'}
+                        onClick={() => {
+                            const next = identityType === 'individual' ? 'all' : 'individual';
+                            setIdentityType(next);
+                            router.get('/grocery/customers', { identity_type: next !== 'all' ? next : undefined }, { preserveState: true, replace: true });
+                        }}
+                    />
+                    <MetricCard
+                        index={3}
+                        title="Organizations"
+                        value={stats.organization}
+                        subtitle="B2B / corporate"
+                        icon={Building2}
+                        color="amber"
+                        active={identityType === 'organization'}
+                        onClick={() => {
+                            const next = identityType === 'organization' ? 'all' : 'organization';
+                            setIdentityType(next);
+                            router.get('/grocery/customers', { identity_type: next !== 'all' ? next : undefined }, { preserveState: true, replace: true });
+                        }}
+                    />
+                    <MetricCard
+                        index={4}
+                        title="Wholesale Tier"
+                        value={stats.wholesale_pricing}
+                        subtitle="Pricing preference"
+                        icon={Tag}
+                        color="rose"
+                        active={pricingPreference === 'wholesale'}
+                        onClick={() => {
+                            const next = pricingPreference === 'wholesale' ? 'all' : 'wholesale';
+                            setPricingPreference(next);
+                            router.get('/grocery/customers', { pricing_preference: next !== 'all' ? next : undefined }, { preserveState: true, replace: true });
+                        }}
+                    />
+                </MetricCardGrid>
 
                 <ErpFilterBar>
                     <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
