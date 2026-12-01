@@ -5,16 +5,24 @@ namespace Modules\Grocery\Providers;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Modules\Grocery\Contracts\PricingCostProvider;
+use Modules\Grocery\Models\Barcode;
 use Modules\Grocery\Models\Brand;
 use Modules\Grocery\Models\Category;
 use Modules\Grocery\Models\Product;
+use Modules\Grocery\Models\ProductAttribute;
+use Modules\Grocery\Models\ProductVariant;
 use Modules\Grocery\Models\Unit;
 use Modules\Grocery\Models\UnitConversion;
+use Modules\Grocery\Policies\BarcodePolicy;
 use Modules\Grocery\Policies\BrandPolicy;
 use Modules\Grocery\Policies\CategoryPolicy;
+use Modules\Grocery\Policies\ProductAttributePolicy;
 use Modules\Grocery\Policies\ProductPolicy;
+use Modules\Grocery\Policies\ProductVariantPolicy;
 use Modules\Grocery\Policies\UnitConversionPolicy;
 use Modules\Grocery\Policies\UnitPolicy;
+use Modules\Grocery\Services\UnavailablePricingCostProvider;
 use Nwidart\Modules\Traits\PathNamespace;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -37,6 +45,9 @@ class GroceryServiceProvider extends ServiceProvider
         Gate::policy(Unit::class, UnitPolicy::class);
         Gate::policy(UnitConversion::class, UnitConversionPolicy::class);
         Gate::policy(Product::class, ProductPolicy::class);
+        Gate::policy(ProductAttribute::class, ProductAttributePolicy::class);
+        Gate::policy(ProductVariant::class, ProductVariantPolicy::class);
+        Gate::policy(Barcode::class, BarcodePolicy::class);
 
         $this->registerCommands();
         $this->registerCommandSchedules();
@@ -51,6 +62,7 @@ class GroceryServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(PricingCostProvider::class, UnavailablePricingCostProvider::class);
         $this->app->register(EventServiceProvider::class);
         $this->app->register(RouteServiceProvider::class);
     }

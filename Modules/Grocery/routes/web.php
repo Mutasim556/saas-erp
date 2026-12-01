@@ -1,13 +1,33 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Grocery\Http\Controllers\BarcodeController;
+use Modules\Grocery\Http\Controllers\BatchController;
 use Modules\Grocery\Http\Controllers\BrandController;
 use Modules\Grocery\Http\Controllers\CategoryController;
+use Modules\Grocery\Http\Controllers\CurrentStockController;
+use Modules\Grocery\Http\Controllers\ExpiryController;
 use Modules\Grocery\Http\Controllers\GroceryController;
+use Modules\Grocery\Http\Controllers\InventoryController;
+use Modules\Grocery\Http\Controllers\LowStockController;
+use Modules\Grocery\Http\Controllers\OpeningStockController;
+use Modules\Grocery\Http\Controllers\PricingController;
+use Modules\Grocery\Http\Controllers\ProductAttributeController;
 use Modules\Grocery\Http\Controllers\ProductController;
+use Modules\Grocery\Http\Controllers\ProductImportExportController;
+use Modules\Grocery\Http\Controllers\ProductVariantController;
+use Modules\Grocery\Http\Controllers\Phase04NavigationController;
+use Modules\Grocery\Http\Controllers\PurchaseInvoiceController;
+use Modules\Grocery\Http\Controllers\ShopPricingController;
+use Modules\Grocery\Http\Controllers\SkuController;
+use Modules\Grocery\Http\Controllers\StockLedgerController;
+use Modules\Grocery\Http\Controllers\StockSafetyController;
 use Modules\Grocery\Http\Controllers\SubcategoryController;
+use Modules\Grocery\Http\Controllers\SupplierController;
+use Modules\Grocery\Http\Controllers\SupplierOpeningBalanceController;
 use Modules\Grocery\Http\Controllers\UnitController;
 use Modules\Grocery\Http\Controllers\UnitConversionController;
+use Modules\Grocery\Http\Controllers\ValuationController;
 
 Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
     Route::get('/grocery', [GroceryController::class, 'index'])->name('grocery.dashboard');
@@ -71,6 +91,11 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
     });
 
     Route::middleware(['business.context.verify'])->prefix('grocery/products')->name('grocery.products.')->group(function () {
+        Route::get('/import', [ProductImportExportController::class, 'importPage'])->name('import');
+        Route::post('/import/execute', [ProductImportExportController::class, 'execute'])->name('import.execute');
+        Route::get('/import-history', [ProductImportExportController::class, 'history'])->name('import-history');
+        Route::get('/import-template', [ProductImportExportController::class, 'template'])->name('import-template');
+        Route::get('/export', [ProductImportExportController::class, 'export'])->name('export');
         Route::get('/', [ProductController::class, 'index'])->name('index');
         Route::get('/create', [ProductController::class, 'create'])->name('create');
         Route::post('/', [ProductController::class, 'store'])->name('store');
@@ -80,5 +105,182 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
         Route::patch('/{product}/status', [ProductController::class, 'updateStatus'])->name('status');
         Route::patch('/{product}/archive', [ProductController::class, 'archive'])->name('archive');
         Route::patch('/{product}/restore', [ProductController::class, 'restore'])->name('restore');
+        Route::post('/{product}/variants', [ProductVariantController::class, 'store'])->name('variants.store');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/product-variants')->name('grocery.product-variants.')->group(function () {
+        Route::patch('/{variant}/status', [ProductVariantController::class, 'updateStatus'])->name('status');
+        Route::patch('/{variant}/archive', [ProductVariantController::class, 'archive'])->name('archive');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/product-attributes')->name('grocery.product-attributes.')->group(function () {
+        Route::get('/', [ProductAttributeController::class, 'index'])->name('index');
+        Route::post('/', [ProductAttributeController::class, 'store'])->name('store');
+        Route::patch('/{attribute}/status', [ProductAttributeController::class, 'updateStatus'])->name('status');
+        Route::post('/{attribute}/values', [ProductAttributeController::class, 'storeValue'])->name('values.store');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/skus')->name('grocery.skus.')->group(function () {
+        Route::get('/', [SkuController::class, 'index'])->name('index');
+        Route::get('/settings', [SkuController::class, 'settings'])->name('settings');
+        Route::put('/settings', [SkuController::class, 'updateSettings'])->name('settings.update');
+        Route::post('/preview', [SkuController::class, 'preview'])->name('preview');
+        Route::post('/generate-missing', [SkuController::class, 'generateMissing'])->name('generate-missing');
+        Route::patch('/{variant}/correct', [SkuController::class, 'correct'])->name('correct');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/barcodes')->name('grocery.barcodes.')->group(function () {
+        Route::get('/', [BarcodeController::class, 'index'])->name('index');
+        Route::get('/create', [BarcodeController::class, 'create'])->name('create');
+        Route::post('/', [BarcodeController::class, 'store'])->name('store');
+        Route::post('/generate-missing', [BarcodeController::class, 'generateMissing'])->name('generate-missing');
+        Route::get('/lookup', [BarcodeController::class, 'lookupPage'])->name('lookup-page');
+        Route::post('/lookup', [BarcodeController::class, 'lookup'])->name('lookup');
+        Route::patch('/{barcode}/status', [BarcodeController::class, 'updateStatus'])->name('status');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery')->name('grocery.pricing.')->group(function () {
+        Route::get('/pricing', [PricingController::class, 'index'])->name('index');
+        Route::post('/pricing/calculate', [PricingController::class, 'calculate'])->name('calculate');
+        Route::get('/pricing-policies', [PricingController::class, 'policies'])->name('policies');
+        Route::post('/pricing-policies', [PricingController::class, 'storePolicy'])->name('policies.store');
+        Route::post('/pricing-policies/seed', [PricingController::class, 'seedPolicies'])->name('policies.seed');
+        Route::get('/price-approvals', [PricingController::class, 'approvals'])->name('approvals');
+        Route::post('/price-approvals/{priceChangeRequest}/approve', [PricingController::class, 'approve'])->name('approve');
+        Route::post('/price-approvals/{priceChangeRequest}/reject', [PricingController::class, 'reject'])->name('reject');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/shop-pricing')->name('grocery.shop-pricing.')->group(function () {
+        Route::get('/', [ShopPricingController::class, 'index'])->name('index');
+        Route::post('/', [ShopPricingController::class, 'store'])->name('store');
+        Route::get('/comparison', [ShopPricingController::class, 'comparison'])->name('comparison');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/inventory')->name('grocery.inventory.')->group(function () {
+        Route::get('/', [InventoryController::class, 'overview'])->name('overview');
+        Route::get('/movements', [InventoryController::class, 'movements'])->name('movements');
+        Route::get('/balances', [InventoryController::class, 'balances'])->name('balances');
+        Route::get('/reconciliation', [InventoryController::class, 'reconciliation'])->name('reconciliation');
+        Route::post('/reconciliation/run', [InventoryController::class, 'runReconciliation'])->name('reconciliation.run');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/opening-stock')->name('grocery.opening-stock.')->group(function () {
+        Route::get('/', [OpeningStockController::class, 'index'])->name('index');
+        Route::get('/create', [OpeningStockController::class, 'create'])->name('create');
+        Route::post('/', [OpeningStockController::class, 'store'])->name('store');
+        Route::get('/{openingStock}', [OpeningStockController::class, 'show'])->name('show');
+        Route::get('/{openingStock}/edit', [OpeningStockController::class, 'edit'])->name('edit');
+        Route::put('/{openingStock}', [OpeningStockController::class, 'update'])->name('update');
+        Route::post('/{openingStock}/post', [OpeningStockController::class, 'post'])->name('post');
+        Route::post('/{openingStock}/cancel', [OpeningStockController::class, 'cancel'])->name('cancel');
+        Route::post('/{openingStock}/reverse', [OpeningStockController::class, 'reverse'])->name('reverse');
+        Route::get('/{openingStock}/export', [OpeningStockController::class, 'export'])->name('export');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/batches')->name('grocery.batches.')->group(function () {
+        Route::get('/', [BatchController::class, 'index'])->name('index');
+        Route::get('/create', [BatchController::class, 'create'])->name('create');
+        Route::post('/', [BatchController::class, 'store'])->name('store');
+        Route::get('/{batch}', [BatchController::class, 'show'])->name('show');
+        Route::get('/{batch}/edit', [BatchController::class, 'edit'])->name('edit');
+        Route::put('/{batch}', [BatchController::class, 'update'])->name('update');
+        Route::post('/{batch}/block', [BatchController::class, 'block'])->name('block');
+        Route::post('/{batch}/unblock', [BatchController::class, 'unblock'])->name('unblock');
+        Route::post('/{batch}/archive', [BatchController::class, 'archive'])->name('archive');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/expiry')->name('grocery.expiry.')->group(function () {
+        Route::get('/', [ExpiryController::class, 'index'])->name('index');
+        Route::get('/settings', [ExpiryController::class, 'settings'])->name('settings');
+        Route::post('/settings', [ExpiryController::class, 'updateSettings'])->name('settings.update');
+        Route::get('/export', [ExpiryController::class, 'export'])->name('export');
+        Route::post('/notifications/{notification}/read', [ExpiryController::class, 'markNotificationRead'])->name('notifications.read');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/current-stock')->name('grocery.current-stock.')->group(function () {
+        Route::get('/', [CurrentStockController::class, 'index'])->name('index');
+        Route::get('/export', [CurrentStockController::class, 'export'])->name('export');
+        Route::get('/{variant}', [CurrentStockController::class, 'show'])->name('show');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/stock-ledger')->name('grocery.stock-ledger.')->group(function () {
+        Route::get('/', [StockLedgerController::class, 'index'])->name('index');
+        Route::get('/export', [StockLedgerController::class, 'export'])->name('export');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/valuation')->name('grocery.valuation.')->group(function () {
+        Route::get('/', [ValuationController::class, 'index'])->name('index');
+        Route::post('/settings', [ValuationController::class, 'updateSettings'])->name('settings.update');
+        Route::get('/export', [ValuationController::class, 'export'])->name('export');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/stock-safety')->name('grocery.stock-safety.')->group(function () {
+        Route::get('/', [StockSafetyController::class, 'index'])->name('index');
+        Route::post('/audit', [StockSafetyController::class, 'runAudit'])->name('audit');
+        Route::post('/validate', [StockSafetyController::class, 'validateAdvisory'])->name('validate');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/low-stock')->name('grocery.low-stock.')->group(function () {
+        Route::get('/', [LowStockController::class, 'index'])->name('index');
+        Route::post('/policies', [LowStockController::class, 'storePolicy'])->name('policies.store');
+        Route::post('/evaluate', [LowStockController::class, 'evaluate'])->name('evaluate');
+        Route::post('/alerts/{alert}/acknowledge', [LowStockController::class, 'acknowledge'])->name('alerts.acknowledge');
+        Route::get('/export', [LowStockController::class, 'export'])->name('export');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/suppliers')->name('grocery.suppliers.')->group(function () {
+        Route::get('/payments', [Phase04NavigationController::class, 'supplierPayments'])->name('payments.index');
+        Route::post('/payments', [Phase04NavigationController::class, 'storeSupplierPayment'])->name('payments.store');
+        Route::post('/payments/{payment}/post', [Phase04NavigationController::class, 'postSupplierPayment'])->name('payments.post');
+        Route::post('/payments/{payment}/reverse', [Phase04NavigationController::class, 'reverseSupplierPayment'])->name('payments.reverse');
+        Route::get('/ledger', [Phase04NavigationController::class, 'supplierLedger'])->name('ledger.index');
+        Route::get('/', [SupplierController::class, 'index'])->name('index');
+        Route::get('/create', [SupplierController::class, 'create'])->name('create');
+        Route::post('/', [SupplierController::class, 'store'])->name('store');
+        Route::get('/export', [SupplierController::class, 'export'])->name('export');
+        Route::get('/{supplier}', [SupplierController::class, 'show'])->name('show');
+        Route::get('/{supplier}/edit', [SupplierController::class, 'edit'])->name('edit');
+        Route::put('/{supplier}', [SupplierController::class, 'update'])->name('update');
+        Route::post('/{supplier}/products', [SupplierController::class, 'mapProduct'])->name('products.map');
+        Route::post('/{supplier}/return-policy', [SupplierController::class, 'updateReturnPolicy'])->name('return-policy.update');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/supplier-opening-balances')->name('grocery.supplier-opening-balances.')->group(function () {
+        Route::get('/', [SupplierOpeningBalanceController::class, 'index'])->name('index');
+        Route::get('/create', [SupplierOpeningBalanceController::class, 'create'])->name('create');
+        Route::post('/', [SupplierOpeningBalanceController::class, 'store'])->name('store');
+        Route::get('/export', [SupplierOpeningBalanceController::class, 'export'])->name('export');
+        Route::get('/{openingBalance}', [SupplierOpeningBalanceController::class, 'show'])->name('show');
+        Route::post('/{openingBalance}/post', [SupplierOpeningBalanceController::class, 'post'])->name('post');
+        Route::post('/{openingBalance}/reverse', [SupplierOpeningBalanceController::class, 'reverse'])->name('reverse');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/purchases')->name('grocery.purchases.')->group(function () {
+        Route::get('/', [PurchaseInvoiceController::class, 'index'])->name('index');
+        Route::get('/create', [PurchaseInvoiceController::class, 'create'])->name('create');
+        Route::post('/', [PurchaseInvoiceController::class, 'store'])->name('store');
+        Route::get('/export', [PurchaseInvoiceController::class, 'export'])->name('export');
+        Route::get('/{purchase}', [PurchaseInvoiceController::class, 'show'])->name('show');
+        Route::get('/{purchase}/edit', [PurchaseInvoiceController::class, 'edit'])->name('edit');
+        Route::put('/{purchase}', [PurchaseInvoiceController::class, 'update'])->name('update');
+        Route::post('/{purchase}/cancel', [PurchaseInvoiceController::class, 'cancel'])->name('cancel');
+        Route::post('/{purchase}/validate-posting', [PurchaseInvoiceController::class, 'validatePosting'])->name('validate-posting');
+        Route::post('/{purchase}/post', [PurchaseInvoiceController::class, 'post'])->name('post');
+        Route::get('/{purchase}/reconcile', [PurchaseInvoiceController::class, 'reconcile'])->name('reconcile');
+        Route::post('/{purchase}/items/{item}/refresh-conversion', [PurchaseInvoiceController::class, 'refreshItemConversion'])->name('items.refresh-conversion');
+        Route::post('/conversion-preview', [PurchaseInvoiceController::class, 'previewConversion'])->name('conversion-preview');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery')->name('grocery.')->group(function () {
+        Route::get('/purchase-orders', [Phase04NavigationController::class, 'purchaseOrders'])->name('purchase-orders.index');
+        Route::post('/purchase-orders', [Phase04NavigationController::class, 'storePurchaseOrder'])->name('purchase-orders.store');
+        Route::post('/purchase-orders/{order}/approve', [Phase04NavigationController::class, 'approvePurchaseOrder'])->name('purchase-orders.approve');
+        Route::post('/purchase-orders/{order}/close', [Phase04NavigationController::class, 'closePurchaseOrder'])->name('purchase-orders.close');
+        Route::get('/goods-receiving', [Phase04NavigationController::class, 'goodsReceiving'])->name('goods-receiving.index');
+        Route::post('/goods-receiving', [Phase04NavigationController::class, 'storeGoodsReceipt'])->name('goods-receiving.store');
+        Route::post('/goods-receiving/{receipt}/post', [Phase04NavigationController::class, 'postGoodsReceipt'])->name('goods-receiving.post');
+        Route::get('/purchase-returns', [Phase04NavigationController::class, 'purchaseReturns'])->name('purchase-returns.index');
+        Route::post('/purchase-returns', [Phase04NavigationController::class, 'storePurchaseReturn'])->name('purchase-returns.store');
+        Route::post('/purchase-returns/{purchaseReturn}/dispatch', [Phase04NavigationController::class, 'dispatchPurchaseReturn'])->name('purchase-returns.dispatch');
     });
 });

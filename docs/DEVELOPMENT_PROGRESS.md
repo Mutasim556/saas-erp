@@ -465,3 +465,79 @@
 - `php artisan module:seed Grocery --class=GrocerySubcategorySeeder` & `GroceryBrandSeeder`: completed.
 - `php artisan test Modules/Grocery/tests/Feature/BrandManagementTest.php`: `5 passed (14 assertions)`.
 - `npm.cmd run build`: passed.
+
+## G039 — Grocery Purchase Unit Conversion and Acquisition Cost Normalization
+- **Status:** Completed
+- **Architecture:** [GROCERY_PURCHASE_UNIT_CONVERSION_ARCHITECTURE.md](file:///e:/xampp/htdocs/saas-erp/docs/GROCERY_PURCHASE_UNIT_CONVERSION_ARCHITECTURE.md)
+- **Database:** `2026_12_01_000011_add_conversion_normalization_to_purchase_invoice_items_table.php` (`conversion_source`, `conversion_status`, `normalized_base_unit_cost`, `measured_weight_gross`, `measured_weight_tare`, `measured_weight_net`, `conversion_verified_at`).
+- **Backend:** `PurchaseConversionService` (exact `bcmath` rational conversion, `SupplierProduct` preferred purchase unit resolution, measured-weight net calculation, stale conversion detection, draft-only `refreshItemConversion`, and G040 `getFinalizedConversionSummary` contract), integrated into `PurchaseItemService` and `PurchaseInvoiceController` (`items.refresh-conversion`, `conversion-preview`).
+- **Frontend:** `PurchaseConversionCalculatorDialog` component (`Modules/Grocery/resources/js/components/purchases/PurchaseConversionCalculatorDialog.tsx`) with EN/BN labels, measured-weight mode, and normalized base-unit cost calculation.
+- **Verification:** `PurchaseConversionTest` & `PurchaseItemTest` (5 passed, 28 assertions), `npm.cmd run build` succeeded.
+
+## G040 — Grocery Purchase Stock Integration and Atomic Purchase Posting
+- **Status:** Completed
+- **Architecture:** [GROCERY_PURCHASE_STOCK_INTEGRATION_ARCHITECTURE.md](file:///e:/xampp/htdocs/saas-erp/docs/GROCERY_PURCHASE_STOCK_INTEGRATION_ARCHITECTURE.md)
+- **Database:** `2026_12_01_000012_add_posting_fields_to_grocery_purchase_invoices_table.php` (`posting_idempotency_key`, `posting_reference`, `received_at`, `posted_at`, `posted_by`).
+- **Backend:** `PurchasePostingService` (advisory `validateForPosting` + authoritative locked `post` with `InventoryService::postMovement`, idempotency, `DB::afterCommit` `LowStockMonitoringService` evaluation) and `PurchasePostingReconciliationService` (`reconcile`), wired into `PurchaseInvoiceController` (`validate-posting`, `post`, `reconcile`).
+- **Frontend:** `PurchasePostingReviewDialog` (`Modules/Grocery/resources/js/components/purchases/PurchasePostingReviewDialog.tsx`).
+- **Verification:** `PurchasePostingTest`, `PurchaseConversionTest`, `PurchaseItemTest` (7 passed, 37 assertions); `npm.cmd run build` succeeded.
+
+## G041 — Grocery Purchase Expenses, Discounts and Landed Cost Management
+- **Status:** Completed
+- **Architecture:** [GROCERY_PURCHASE_EXPENSES_DISCOUNTS_ARCHITECTURE.md](file:///e:/xampp/htdocs/saas-erp/docs/GROCERY_PURCHASE_EXPENSES_DISCOUNTS_ARCHITECTURE.md)
+- **Database:** `2026_12_01_000013_create_grocery_purchase_expense_tables.php` (`grocery_purchase_expense_categories`, `grocery_purchase_invoice_expenses`, `grocery_purchase_expense_allocations`) and `2026_12_01_000014_add_landed_cost_fields_to_purchases_tables.php`.
+- **Backend:** `PurchaseExpenseCategory`, `PurchaseInvoiceExpense`, `PurchaseExpenseAllocation`, and `PurchaseLandedCostService` (line/invoice discounts, inclusive/exclusive & recoverable/nonrecoverable tax, capitalizable vs. operating expenses, largest-remainder rounding, same-variant bonus quantity normalization, separate supplier vs. third-party obligations).
+- **Frontend:** `PurchaseLandedCostSummary` (`Modules/Grocery/resources/js/components/purchases/PurchaseLandedCostSummary.tsx`).
+- **Verification:** `PurchaseLandedCostTest`, `PurchasePostingTest`, `PurchaseConversionTest`, `PurchaseItemTest` (11 passed, 48 assertions); `npm.cmd run build` succeeded.
+
+## G042 — Grocery Supplier Payments, Advance Payments and Due Settlement
+- **Status:** Completed
+- **Architecture:** [GROCERY_SUPPLIER_PAYMENTS_ARCHITECTURE.md](file:///e:/xampp/htdocs/saas-erp/docs/GROCERY_SUPPLIER_PAYMENTS_ARCHITECTURE.md)
+- **Database:** `2026_12_01_000015_create_grocery_supplier_payment_tables.php` (`grocery_payment_methods`, `grocery_financial_accounts`, `grocery_financial_account_transactions`, `grocery_supplier_payments`, `grocery_supplier_payment_tenders`, `grocery_supplier_payment_allocations`).
+- **Models & Services:** `PaymentMethod`, `FinancialAccount`, `FinancialAccountTransaction`, `SupplierPayment`, `SupplierPaymentTender`, `SupplierPaymentAllocation`, and `SupplierPaymentService` (atomic posting, mixed tenders, available-funds validation, invoice due derivation, advance payment & application without duplicate cash disbursement, idempotency, and full reversal).
+- **Verification:** `SupplierPaymentTest`, `PurchaseLandedCostTest`, `PurchasePostingTest`, `PurchaseConversionTest`, `PurchaseItemTest` (14 passed, 63 assertions); `npm.cmd run build` succeeded.
+
+## G043 — Grocery Supplier Ledger and Financial Statement Management
+- **Status:** Completed
+- **Architecture:** [GROCERY_SUPPLIER_LEDGER_ARCHITECTURE.md](file:///e:/xampp/htdocs/saas-erp/docs/GROCERY_SUPPLIER_LEDGER_ARCHITECTURE.md)
+- **Services:** `SupplierLedgerQueryService` (deterministic chronological ordering, brought-forward balance, true running balance across pagination & filters, draft exclusion, reversal history, and separate payable/debit business-wide summary).
+- **Verification:** `SupplierLedgerTest`, `SupplierPaymentTest`, `PurchaseLandedCostTest`, `PurchasePostingTest`, `PurchaseConversionTest`, `PurchaseItemTest` (16 passed, 75 assertions); `npm.cmd run build` succeeded.
+
+## G044 — Grocery Purchase Returns, Supplier Refunds and Product Replacement Management
+- **Status:** Completed
+- **Architecture:** [GROCERY_PURCHASE_RETURNS_ARCHITECTURE.md](file:///e:/xampp/htdocs/saas-erp/docs/GROCERY_PURCHASE_RETURNS_ARCHITECTURE.md)
+- **Database:** `2026_12_01_000016_create_grocery_purchase_return_tables.php` (`grocery_purchase_returns`, `grocery_purchase_return_items`, `grocery_purchase_return_settlements`).
+- **Models & Services:** `PurchaseReturn`, `PurchaseReturnItem`, `PurchaseReturnSettlement`, and `PurchaseReturnService` (`PR-000001` numbering, atomic `dispatch()` with `InventoryService::postMovement`, `recordCreditNote()`, `applyCreditToInvoice()`, `recordRefund()`, `receiveReplacement()`, idempotency, and over-return protection).
+- **Verification:** `PurchaseReturnTest`, `SupplierLedgerTest`, `SupplierPaymentTest`, `PurchaseLandedCostTest`, `PurchasePostingTest`, `PurchaseConversionTest`, `PurchaseItemTest` (18 passed, 86 assertions); `npm.cmd run build` succeeded.
+
+## G045 — Grocery Purchase Orders, Goods Receiving and Procurement Management
+- **Status:** Completed (Phase 04: 11/11 tasks, 100%; Overall: 45/125 tasks, 36%)
+- **Architecture:** [GROCERY_PURCHASE_ORDERS_ARCHITECTURE.md](file:///e:/xampp/htdocs/saas-erp/docs/GROCERY_PURCHASE_ORDERS_ARCHITECTURE.md), [GROCERY_GOODS_RECEIVING_ARCHITECTURE.md](file:///e:/xampp/htdocs/saas-erp/docs/GROCERY_GOODS_RECEIVING_ARCHITECTURE.md), [PHASE_04_COMPLETION.md](file:///e:/xampp/htdocs/saas-erp/docs/PHASE_04_COMPLETION.md)
+- **Database:** `2026_12_01_000017_create_grocery_purchase_order_tables.php` (`grocery_purchase_orders`, `grocery_purchase_order_items`, `grocery_goods_receipts`, `grocery_goods_receipt_items`, `grocery_purchase_invoice_receipt_matches`).
+- **Models & Services:** `PurchaseOrder`, `PurchaseOrderItem`, `GoodsReceipt`, `GoodsReceiptItem`, `PurchaseInvoiceReceiptMatch`, `PurchaseOrderService`, and `GoodsReceiptService` (`PO-000001`, `GRN-000001`, partial receiving, mutually exclusive quantity disposition, atomic `InventoryService::postMovement`, three-way matching with price variance detection, and order closure).
+- **Verification:** `PurchaseOrderAndReceivingTest` + all G038–G044 tests (20 passed, 96 assertions); `npm.cmd run build` succeeded.
+
+## G045.1 — Phase 04 Sidebar Navigation, Route Integration and Active Menu Correction
+- **Status:** Completed
+- **Documentation:** [GROCERY_PHASE_04_NAVIGATION_CORRECTION.md](file:///e:/xampp/htdocs/saas-erp/docs/GROCERY_PHASE_04_NAVIGATION_CORRECTION.md)
+- **Changes:** Fixed overlapping `startsWith` active route matching in `resources/js/components/app-sidebar.tsx` using `normalizePath()` + `bestMatchHref` specificity; enabled `Purchase Orders`, `Goods Receiving`, `Purchase Returns`, `Supplier List`, `Supplier Ledger`, and `Supplier Payments` in `Modules/Grocery/resources/js/config/navigation.ts`; added `Phase04NavigationController`, routes, and Inertia pages.
+- **Verification:** `Phase04NavigationTest` + all G038–G045 tests (21 passed, 101 assertions); `npm.cmd run build` succeeded.
+
+## G045.2 — Purchase and Supplier Management Demonstration Dataset
+- **Status:** Completed
+- **Seeder & Command:** `GroceryPurchaseSupplierDemoSeeder` and `SeedPurchaseSupplierDemoCommand` (`grocery:seed-purchase-supplier-demo` with `--business`, `--dry-run`, `--post`).
+- **Documentation:** [GROCERY_PURCHASE_SUPPLIER_DEMO_GUIDE.md](file:///e:/xampp/htdocs/saas-erp/docs/GROCERY_PURCHASE_SUPPLIER_DEMO_GUIDE.md).
+- **Verification:** All 21 Phase 04 tests (101 assertions) passing; `npm.cmd run build` succeeded.
+
+## G045.7 — Phase 04 Full Implementation Audit, Gap Correction and End-to-End Verification
+- **Status:** Completed
+- **Audit Document:** [PHASE_04_FULL_IMPLEMENTATION_AUDIT.md](file:///e:/xampp/htdocs/saas-erp/docs/PHASE_04_FULL_IMPLEMENTATION_AUDIT.md)
+- **Changes:** Added `closePurchaseOrder`, `storePurchaseReturn`, and `reverseSupplierPayment` endpoints & UI controls; added the 17 permanent Phase 04 completion rules to `AGENTS.md`.
+- **Verification:** All 21 Phase 04 tests (101 assertions) passing; `npm.cmd run build` succeeded.
+
+## G045.8 & Addendum — Products, Suppliers, Inventory, Purchases UI Redesign & Global Create/Edit Consistency
+- **Status:** Completed
+- **Shared UI Primitives:** `resources/css/app.css` (`.erp-animate-in`, `.erp-surface` with `prefers-reduced-motion`), `resources/js/components/page-header.tsx` (`PageHeader` with icon & accent tokens), `resources/js/components/erp-ui.tsx` (`ErpSectionCard`, `ErpFilterBar`).
+- **Shared Form Components:** `SupplierForm.tsx`, `UnitConversionForm.tsx`, `OpeningStockForm.tsx`, `BatchForm.tsx`, plus existing `ProductForm.tsx`, `CategoryForm.tsx`, `BrandForm.tsx`, `UnitForm.tsx`.
+- **Backend & Safety:** Updated `SupplierController` (`store`, `edit`, `update`) and `SupplierService::updateSupplier` to load primary contacts/addresses, validate all G035 fields, and preserve omitted fields (`array_key_exists`) without null overwrites; added 10 permanent Create/Edit rules to `AGENTS.md`.
+- **Verification:** `CreateEditConsistencyTest` + 10 Grocery feature test suites (`30 passed, 207 assertions`); `npm.cmd run build` succeeded in `7.76s`.

@@ -30,9 +30,23 @@ const coreNavItems: CoreNavItem[] = [
     },
 ];
 
+function normalizePath(url: string): string {
+    return url.split('?')[0].replace(/\/+$/, '') || '/';
+}
+
+function isRouteMatch(currentPath: string, href?: string | null): boolean {
+    if (!href) return false;
+    const target = normalizePath(href);
+    if (target === '/' || target === '/dashboard' || target === '/grocery') {
+        return currentPath === target;
+    }
+    return currentPath === target || currentPath.startsWith(`${target}/`);
+}
+
 function SidebarNavItemRow({ item, currentUrl }: { item: NavItem; currentUrl: string }) {
     const Icon = item.icon;
-    const isActive = Boolean(item.href && currentUrl.startsWith(item.href));
+    const currentPath = normalizePath(currentUrl);
+    const isActive = isRouteMatch(currentPath, item.href);
 
     if (item.disabled || !item.href) {
         return (
@@ -66,15 +80,27 @@ function SidebarNavItemRow({ item, currentUrl }: { item: NavItem; currentUrl: st
     );
 }
 
-function SidebarNavGroupRow({ group, currentUrl }: { group: NavGroup; currentUrl: string }) {
+function SidebarNavGroupRow({
+    group,
+    currentUrl,
+    activeGroupKey,
+    groupKey,
+    bestMatchHref,
+}: {
+    group: NavGroup;
+    currentUrl: string;
+    activeGroupKey: string | null;
+    groupKey: string;
+    bestMatchHref: string | null;
+}) {
     const Icon = group.icon;
-    const hasActiveChild = group.items.some((item) => item.href && currentUrl.startsWith(item.href));
+    const isThisGroupActive = activeGroupKey === groupKey && bestMatchHref !== null;
 
     return (
-        <Collapsible defaultOpen={group.defaultOpen || hasActiveChild} className="group/collapsible">
+        <Collapsible defaultOpen={group.defaultOpen || isThisGroupActive} className="group/collapsible">
             <SidebarMenuItem>
                 <CollapsibleTrigger asChild>
-                    <SidebarMenuButton tooltip={{ children: group.title }} isActive={hasActiveChild}>
+                    <SidebarMenuButton tooltip={{ children: group.title }} isActive={isThisGroupActive}>
                         {Icon && <Icon className="size-4" aria-hidden="true" />}
                         <span className="truncate">{group.title}</span>
                         <ChevronRight
@@ -86,7 +112,9 @@ function SidebarNavGroupRow({ group, currentUrl }: { group: NavGroup; currentUrl
                 <CollapsibleContent>
                     <SidebarMenuSub>
                         {group.items.map((subItem) => {
-                            const isSubActive = Boolean(subItem.href && currentUrl.startsWith(subItem.href));
+                            const isSubActive = Boolean(
+                                isThisGroupActive && subItem.href && bestMatchHref && normalizePath(subItem.href) === bestMatchHref,
+                            );
                             return (
                                 <SidebarMenuSubItem key={subItem.title}>
                                     {subItem.disabled || !subItem.href ? (
@@ -116,6 +144,26 @@ function SidebarNavGroupRow({ group, currentUrl }: { group: NavGroup; currentUrl
 export function AppSidebar({ moduleConfig }: { moduleConfig?: ModuleShellConfig }) {
     const page = usePage();
     const ModuleIcon = moduleConfig?.icon;
+    const currentPath = normalizePath(page.url);
+
+    let globalBestHref: string | null = null;
+    let globalActiveGroupKey: string | null = null;
+    if (moduleConfig) {
+        for (const section of moduleConfig.navSections) {
+            for (const group of section.groups ?? []) {
+                const gKey = `${section.label}:${group.title}`;
+                for (const subItem of group.items) {
+                    if (isRouteMatch(currentPath, subItem.href)) {
+                        const norm = normalizePath(subItem.href!);
+                        if (!globalBestHref || norm.length > globalBestHref.length || (norm.length === globalBestHref.length && group.title === 'Suppliers')) {
+                            globalBestHref = norm;
+                            globalActiveGroupKey = gKey;
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -155,9 +203,19 @@ export function AppSidebar({ moduleConfig }: { moduleConfig?: ModuleShellConfig 
                                 {section.items?.map((item) => (
                                     <SidebarNavItemRow key={item.title} item={item} currentUrl={page.url} />
                                 ))}
-                                {section.groups?.map((group) => (
-                                    <SidebarNavGroupRow key={group.title} group={group} currentUrl={page.url} />
-                                ))}
+                                {section.groups?.map((group) => {
+                                    const gKey = `${section.label}:${group.title}`;
+                                    return (
+                                        <SidebarNavGroupRow
+                                            key={group.title}
+                                            group={group}
+                                            currentUrl={page.url}
+                                            groupKey={gKey}
+                                            activeGroupKey={globalActiveGroupKey}
+                                            bestMatchHref={globalBestHref}
+                                        />
+                                    );
+                                })}
                             </SidebarMenu>
                         </SidebarGroup>
                     ))

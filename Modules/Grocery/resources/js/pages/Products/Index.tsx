@@ -2,16 +2,22 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     Archive,
     ArchiveRestore,
+    CheckCircle2,
     Edit,
     Eye,
     LayoutGrid,
     List,
     Package,
+    PackageCheck,
     Plus,
     Scale,
     Search,
+    Upload,
 } from 'lucide-react';
 import { useState } from 'react';
+import { EmptyState } from '@/components/empty-state';
+import { ErpFilterBar } from '@/components/erp-ui';
+import { PageHeader } from '@/components/page-header';
 import { StatCard } from '@/components/stat-card';
 import { StatusSwitch } from '@/components/status-switch';
 import { Badge } from '@/components/ui/badge';
@@ -37,6 +43,11 @@ interface ProductItem {
 interface Props {
     products: {
         data: ProductItem[];
+        links: Array<{ url: string | null; label: string; active: boolean }>;
+        current_page: number;
+        last_page: number;
+        from: number | null;
+        to: number | null;
         total: number;
     };
     stats: {
@@ -83,126 +94,139 @@ export default function ProductsIndex({ products, stats, filters, can }: Props) 
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Products" />
 
-            <div className="space-y-6 p-4 sm:p-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
-                            <Package className="h-5 w-5" />
-                        </div>
-                        <div>
-                            <h1 className="text-xl font-semibold sm:text-2xl">Products</h1>
-                            <p className="text-sm text-muted-foreground">
-                                Manage loose and packaged grocery products, base units, and packaging conversions.
-                            </p>
-                        </div>
-                    </div>
-
-                    {can.create && (
-                        <Button size="sm" asChild>
-                            <Link href="/grocery/products/create">
-                                <Plus className="mr-2 h-4 w-4" />
-                                Add Product
-                            </Link>
-                        </Button>
-                    )}
-                </div>
+            <div className="erp-animate-in space-y-6 p-4 sm:p-6">
+                <PageHeader
+                    title="Products"
+                    description="Manage loose and packaged grocery products, base units, and packaging conversions."
+                    icon={Package}
+                    accent="emerald"
+                    meta={
+                        <Badge variant="secondary" className="font-mono text-xs">
+                            {stats.total} SKUs
+                        </Badge>
+                    }
+                    actions={
+                        <>
+                            {can.create && (
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link href="/grocery/products/import">
+                                        <Upload className="mr-2 h-4 w-4" />
+                                        Import
+                                    </Link>
+                                </Button>
+                            )}
+                            {can.create && (
+                                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white" asChild>
+                                    <Link href="/grocery/products/create">
+                                        <Plus className="mr-2 h-4 w-4" />
+                                        Add Product
+                                    </Link>
+                                </Button>
+                            )}
+                        </>
+                    }
+                />
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <StatCard title="Total Products" value={stats.total} icon={Package} />
-                    <StatCard title="Active Products" value={stats.active} icon={Package} />
-                    <StatCard title="Loose Products" value={stats.loose} icon={Scale} />
-                    <StatCard title="Packaged Products" value={stats.packaged} icon={Package} />
+                    <StatCard title="Total Products" value={stats.total} subtitle="All catalog items" icon={Package} color="indigo" />
+                    <StatCard title="Active Products" value={stats.active} subtitle="Available for trade" icon={CheckCircle2} color="emerald" />
+                    <StatCard title="Loose Products" value={stats.loose} subtitle="Weight / bulk items" icon={Scale} color="amber" />
+                    <StatCard title="Packaged Products" value={stats.packaged} subtitle="Fixed unit packs" icon={PackageCheck} color="blue" />
                 </div>
 
-                <Card>
-                    <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <form
-                            onSubmit={(e) => {
-                                e.preventDefault();
-                                applyFilters({ search });
-                            }}
-                            className="relative flex-1 sm:max-w-sm"
+                <ErpFilterBar>
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            applyFilters({ search });
+                        }}
+                        className="relative flex-1 lg:max-w-sm"
+                    >
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search by name, code, category, brand..."
+                            className="pl-9"
+                        />
+                    </form>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant={filters.product_type === 'all' ? 'default' : 'outline'}
+                            onClick={() => applyFilters({ product_type: 'all' })}
                         >
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                            <Input
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Search by name, code, category, brand..."
-                                className="pl-9"
-                            />
-                        </form>
+                            All
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant={filters.product_type === 'loose' ? 'default' : 'outline'}
+                            onClick={() => applyFilters({ product_type: 'loose' })}
+                        >
+                            Loose
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant={filters.product_type === 'packaged' ? 'default' : 'outline'}
+                            onClick={() => applyFilters({ product_type: 'packaged' })}
+                        >
+                            Packaged
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant={filters.status === 'archived' ? 'secondary' : 'outline'}
+                            onClick={() =>
+                                applyFilters({ status: filters.status === 'archived' ? 'all' : 'archived' })
+                            }
+                        >
+                            <Archive className="mr-1.5 h-3.5 w-3.5" />
+                            Archived ({stats.archived})
+                        </Button>
 
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex rounded-lg border p-0.5">
                             <Button
                                 type="button"
-                                size="sm"
-                                variant={filters.product_type === 'all' ? 'default' : 'outline'}
-                                onClick={() => applyFilters({ product_type: 'all' })}
+                                variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => setViewMode('grid')}
                             >
-                                All
+                                <LayoutGrid className="h-4 w-4" />
                             </Button>
                             <Button
                                 type="button"
-                                size="sm"
-                                variant={filters.product_type === 'loose' ? 'default' : 'outline'}
-                                onClick={() => applyFilters({ product_type: 'loose' })}
+                                variant={viewMode === 'table' ? 'secondary' : 'ghost'}
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => setViewMode('table')}
                             >
-                                Loose
+                                <List className="h-4 w-4" />
                             </Button>
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant={filters.product_type === 'packaged' ? 'default' : 'outline'}
-                                onClick={() => applyFilters({ product_type: 'packaged' })}
-                            >
-                                Packaged
-                            </Button>
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant={filters.status === 'archived' ? 'secondary' : 'outline'}
-                                onClick={() =>
-                                    applyFilters({ status: filters.status === 'archived' ? 'all' : 'archived' })
-                                }
-                            >
-                                <Archive className="mr-1.5 h-3.5 w-3.5" />
-                                Archived ({stats.archived})
-                            </Button>
-
-                            <div className="flex rounded-lg border p-0.5">
-                                <Button
-                                    type="button"
-                                    variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => setViewMode('grid')}
-                                >
-                                    <LayoutGrid className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant={viewMode === 'table' ? 'secondary' : 'ghost'}
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => setViewMode('table')}
-                                >
-                                    <List className="h-4 w-4" />
-                                </Button>
-                            </div>
                         </div>
-                    </CardContent>
-                </Card>
+                    </div>
+                </ErpFilterBar>
 
                 {products.data.length === 0 ? (
-                    <Card>
-                        <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-                            <Package className="mb-3 h-10 w-10 text-muted-foreground/60" />
-                            <h3 className="text-base font-medium">No products found</h3>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                Create your first loose or packaged grocery product to get started.
-                            </p>
-                        </CardContent>
-                    </Card>
+                    <EmptyState
+                        icon={Package}
+                        title="No products found"
+                        description="Create your first loose or packaged grocery product or adjust your active filters."
+                        action={
+                            can.create ? (
+                                <Button size="sm" asChild>
+                                    <Link href="/grocery/products/create">
+                                        <Plus className="mr-2 h-4 w-4" />
+                                        Add Product
+                                    </Link>
+                                </Button>
+                            ) : undefined
+                        }
+                    />
                 ) : viewMode === 'grid' ? (
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {products.data.map((product) => (
@@ -353,6 +377,27 @@ export default function ProductsIndex({ products, stats, filters, can }: Props) 
                             </tbody>
                         </table>
                     </Card>
+                )}
+
+                {products.last_page > 1 && (
+                    <div className="flex flex-col items-center justify-between gap-3 pt-2 sm:flex-row">
+                        <p className="text-xs text-muted-foreground">
+                            Showing {products.from ?? 0} to {products.to ?? 0} of {products.total} products
+                        </p>
+                        <div className="flex flex-wrap items-center gap-1">
+                            {products.links.map((link, idx) => (
+                                <Button
+                                    key={idx}
+                                    type="button"
+                                    size="sm"
+                                    variant={link.active ? 'default' : 'outline'}
+                                    disabled={!link.url}
+                                    onClick={() => link.url && router.visit(link.url, { preserveState: true, preserveScroll: true })}
+                                    dangerouslySetInnerHTML={{ __html: link.label }}
+                                />
+                            ))}
+                        </div>
+                    </div>
                 )}
             </div>
         </AppLayout>

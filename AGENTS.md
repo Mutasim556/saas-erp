@@ -19,3 +19,39 @@
 
 ## Pricing & Costing Rules
 11. **Dynamic Purchase-Based Pricing:** Purchase prices are transaction-specific and may change for every purchase. Never treat a single fixed product purchase price as the authoritative historical or inventory cost. Future selling prices must support configurable purchase-cost-based pricing, and historical transactions must retain their original price and cost snapshots.
+12. **Compact Sidebar Submenu Spacing:** Sidebar submenus must use compact horizontal spacing and display complete single-line labels at the standard expanded sidebar width wherever possible. Avoid excessive nested padding, unnecessary indentation, and premature text truncation.
+
+## Phase 04 Permanent Completion Rules
+1. A database migration does not prove a feature is complete.
+2. A registered route does not prove a feature is complete.
+3. A visible sidebar menu does not prove a feature is complete.
+4. A placeholder page is not a completed interface.
+5. Every original requirement must be checked against actual implementation.
+6. Every user-facing feature must have a complete usable interface.
+7. Every enabled button must work.
+8. Every applicable form must support functional creation and editing.
+9. Every completed management page must have a functional empty state.
+10. All financial and inventory data must come from authoritative business services.
+11. Demo data must be genuinely generated and verified in the browser.
+12. Actual browser verification is mandatory before declaring completion.
+13. Every major phase requires a full frontend, backend and integration audit.
+14. Partially implemented functionality must be corrected before advancing to dependent tasks.
+15. Unsupported or untested requirements must be explicitly documented.
+16. Preserve existing working functionality, tenant security and historical records.
+17. Do not falsely report completion.
+
+## Navigation Structure Rule (UI012)
+- All supplier master data, opening balances, supplier ledgers, and supplier payments belong under **Relationships → Suppliers** (`Supplier List`, `New Supplier`, `Opening Balance`, `Supplier Ledger`, `Supplier Payments`).
+- Purchase invoices, orders, goods receiving, and purchase returns belong under **Business Operations → Purchases** (`Purchase List`, `New Purchase`, `Purchase Orders`, `Goods Receiving`, `Purchase Returns`).
+
+## Create & Edit Form Consistency Rules (G045.8 Addendum)
+1. Create and Edit interfaces must reuse shared form components wherever practical.
+2. Every applicable editable field supported during creation must also be supported during editing unless a documented business rule prevents modification.
+3. Create and Edit modes must share conditional field logic.
+4. Existing values must be loaded accurately.
+5. Saving an edited record must never silently erase unrelated fields.
+6. Every applicable form requires actual create-save-edit-save-refresh verification.
+7. Posted financial and inventory records remain immutable.
+8. A beautiful form with missing functionality is not a completed form.
+9. A successful build does not prove that editing functionality works.
+10. These requirements apply permanently to every existing and future ERP module.

@@ -1,9 +1,13 @@
-import { Head, useForm } from '@inertiajs/react';
-import { Package } from 'lucide-react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { ArrowLeft, Layers, Package, Save, ShieldCheck } from 'lucide-react';
+import { ErpSectionCard } from '@/components/erp-ui';
+import { PageHeader } from '@/components/page-header';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
-import { ProductForm, type ProductFormData } from '../../components/Products/ProductForm';
 import type { UnitOption } from '../../components/Products/ProductConfigurationPreview';
+import { ProductForm, type ProductFormData } from '../../components/Products/ProductForm';
 
 interface Props {
     categories: Array<{ id: number; name: string; name_bn?: string | null }>;
@@ -44,36 +48,132 @@ export default function CreateProduct({ categories, subcategories, brands, units
         post('/grocery/products', { forceFormData: true });
     };
 
+    const selectedCategory = categories.find((c) => String(c.id) === data.category_id);
+    const selectedBrand = brands.find((b) => String(b.id) === data.brand_id);
+    const selectedBaseUnit = units.find((u) => String(u.id) === data.base_unit_id);
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Create Product" />
 
-            <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
-                <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
-                        <Package className="h-5 w-5" />
-                    </div>
-                    <div>
-                        <h1 className="text-xl font-semibold sm:text-2xl">Create Product</h1>
-                        <p className="text-sm text-muted-foreground">
-                            Configure a loose or packaged grocery product with its base unit and packaging conversions.
-                        </p>
-                    </div>
-                </div>
-
-                <ProductForm
-                    data={data}
-                    setData={setData}
-                    errors={errors as Record<string, string>}
-                    processing={processing}
-                    categories={categories}
-                    subcategories={subcategories}
-                    brands={brands}
-                    units={units}
-                    onSubmit={handleSubmit}
-                    submitLabel="Save Product"
-                    cancelHref="/grocery/products"
+            <div className="erp-animate-in space-y-6 p-4 sm:p-6">
+                <PageHeader
+                    title="Create Product"
+                    description="Configure a loose or packaged grocery product with its base unit and packaging conversions."
+                    icon={Package}
+                    accent="emerald"
+                    meta={
+                        <Badge variant="outline" className="font-mono text-xs uppercase">
+                            {data.code || 'AUTO-SKU'}
+                        </Badge>
+                    }
+                    actions={
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href="/grocery/products">
+                                <ArrowLeft className="mr-2 h-4 w-4" />
+                                Cancel
+                            </Link>
+                        </Button>
+                    }
                 />
+
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                    <div className="lg:col-span-8">
+                        <ProductForm
+                            data={data}
+                            setData={setData}
+                            errors={errors as Record<string, string>}
+                            processing={processing}
+                            categories={categories}
+                            subcategories={subcategories}
+                            brands={brands}
+                            units={units}
+                            onSubmit={handleSubmit}
+                            submitLabel="Save Product"
+                            cancelHref="/grocery/products"
+                        />
+                    </div>
+
+                    <aside className="space-y-5 lg:col-span-4">
+                        <div className="lg:sticky lg:top-6 space-y-5">
+                            <ErpSectionCard
+                                title="Live Catalog Preview"
+                                description="Real-time summary of product classification and tracking rules."
+                                icon={Layers}
+                                accent="indigo"
+                            >
+                                <div className="space-y-4 text-sm">
+                                    <div className="rounded-xl border border-border/70 bg-muted/30 p-4">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <p className="truncate text-base font-semibold text-foreground">
+                                                    {data.name || 'Untitled Product'}
+                                                </p>
+                                                <p className="truncate text-xs text-muted-foreground">
+                                                    {data.name_bn || 'বাংলা নাম যুক্ত করা হয়নি'}
+                                                </p>
+                                            </div>
+                                            <Badge
+                                                className={
+                                                    data.status === 'active'
+                                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                                                        : 'bg-slate-500/15 text-slate-700 dark:text-slate-300'
+                                                }
+                                            >
+                                                {data.status}
+                                            </Badge>
+                                        </div>
+
+                                        <div className="mt-3 flex flex-wrap gap-1.5">
+                                            <Badge variant="outline" className="capitalize">
+                                                {data.product_type}
+                                            </Badge>
+                                            {selectedBaseUnit && (
+                                                <Badge variant="secondary">
+                                                    Base: {selectedBaseUnit.short_name}
+                                                </Badge>
+                                            )}
+                                            {selectedCategory && (
+                                                <Badge variant="outline">{selectedCategory.name}</Badge>
+                                            )}
+                                            {selectedBrand && (
+                                                <Badge variant="outline">{selectedBrand.name}</Badge>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-2.5 text-xs">
+                                        <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                                            <span className="text-muted-foreground">Packaging Conversions</span>
+                                            <span className="font-semibold text-foreground">
+                                                {data.product_units.length} configured
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-between border-b border-border/50 pb-2">
+                                            <span className="text-muted-foreground">Batch Tracking</span>
+                                            <Badge variant={data.track_batches ? 'default' : 'secondary'} className="text-[11px]">
+                                                {data.track_batches ? 'Enabled' : 'Disabled'}
+                                            </Badge>
+                                        </div>
+                                        <div className="flex items-center justify-between pb-1">
+                                            <span className="text-muted-foreground">Expiry Tracking</span>
+                                            <Badge variant={data.track_expiry ? 'default' : 'secondary'} className="text-[11px]">
+                                                {data.track_expiry ? 'Enabled' : 'Disabled'}
+                                            </Badge>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-start gap-2 rounded-xl bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300">
+                                        <ShieldCheck className="mt-0.5 size-4 shrink-0" />
+                                        <span>
+                                            Business-level master product. Shop-specific pricing and warehouse stock remain isolated per location.
+                                        </span>
+                                    </div>
+                                </div>
+                            </ErpSectionCard>
+                        </div>
+                    </aside>
+                </div>
             </div>
         </AppLayout>
     );
