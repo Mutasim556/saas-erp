@@ -75,7 +75,7 @@ export const groceryNavSections: NavSection[] = [
                 icon: ShoppingCart,
                 defaultOpen: false,
                 items: [
-                    { title: 'POS', href: null, disabled: true, badge: 'Soon', permission: 'grocery.pos.access' },
+                    { title: 'Point of Sale', href: '/grocery/pos', permission: 'grocery.pos.access' },
                     { title: 'Sales List', href: null, disabled: true, badge: 'Soon', permission: 'grocery.sales.view' },
                     { title: 'New Sale', href: null, disabled: true, badge: 'Soon', permission: 'grocery.sales.create' },
                     { title: 'Held Invoices', href: null, disabled: true, badge: 'Soon', permission: 'grocery.sales.hold' },
@@ -117,9 +117,14 @@ export const groceryNavSections: NavSection[] = [
                 icon: Users,
                 defaultOpen: false,
                 items: [
-                    { title: 'Customer List', href: null, disabled: true, badge: 'Soon', permission: 'grocery.customers.view' },
-                    { title: 'Customer Ledger', href: null, disabled: true, badge: 'Soon', permission: 'grocery.customers.ledger' },
-                    { title: 'Due Collection', href: null, disabled: true, badge: 'Soon', permission: 'grocery.customers.collect' },
+                    { title: 'Customer List', href: '/grocery/customers', permission: 'grocery.customers.view' },
+                    { title: 'New Customer', href: '/grocery/customers/create', permission: 'grocery.customers.create' },
+                    { title: 'Customer Groups', href: '/grocery/customer-groups', permission: 'grocery.customers.view' },
+                    { title: 'Opening Balance', href: '/grocery/customer-opening-balances', permission: 'grocery.customers.create' },
+                    { title: 'Credit Limits', href: '/grocery/customer-credit-limits', permission: 'grocery.customers.view' },
+                    { title: 'Customer Ledger', href: '/grocery/customers/ledger', permission: 'grocery.customers.ledger' },
+                    { title: 'Due Collection', href: '/grocery/customer-collections', permission: 'grocery.customers.collect' },
+                    { title: 'Customer Statements', href: '/grocery/customers/statements', permission: 'grocery.customers.view' },
                 ],
             },
             {

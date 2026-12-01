@@ -6,6 +6,13 @@ use Modules\Grocery\Http\Controllers\BatchController;
 use Modules\Grocery\Http\Controllers\BrandController;
 use Modules\Grocery\Http\Controllers\CategoryController;
 use Modules\Grocery\Http\Controllers\CurrentStockController;
+use Modules\Grocery\Http\Controllers\CustomerCollectionController;
+use Modules\Grocery\Http\Controllers\CustomerController;
+use Modules\Grocery\Http\Controllers\CustomerCreditController;
+use Modules\Grocery\Http\Controllers\CustomerGroupController;
+use Modules\Grocery\Http\Controllers\CustomerLedgerController;
+use Modules\Grocery\Http\Controllers\CustomerOpeningBalanceController;
+use Modules\Grocery\Http\Controllers\CustomerStatementController;
 use Modules\Grocery\Http\Controllers\ExpiryController;
 use Modules\Grocery\Http\Controllers\GroceryController;
 use Modules\Grocery\Http\Controllers\InventoryController;
@@ -17,6 +24,7 @@ use Modules\Grocery\Http\Controllers\ProductController;
 use Modules\Grocery\Http\Controllers\ProductImportExportController;
 use Modules\Grocery\Http\Controllers\ProductVariantController;
 use Modules\Grocery\Http\Controllers\Phase04NavigationController;
+use Modules\Grocery\Http\Controllers\PosController;
 use Modules\Grocery\Http\Controllers\PurchaseInvoiceController;
 use Modules\Grocery\Http\Controllers\ShopPricingController;
 use Modules\Grocery\Http\Controllers\SkuController;
@@ -31,6 +39,11 @@ use Modules\Grocery\Http\Controllers\ValuationController;
 
 Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
     Route::get('/grocery', [GroceryController::class, 'index'])->name('grocery.dashboard');
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/pos')->name('grocery.pos.')->group(function () {
+        Route::get('/', [PosController::class, 'index'])->name('index');
+        Route::get('/catalog', [PosController::class, 'catalog'])->name('catalog');
+    });
 
     Route::middleware(['business.context.verify'])->prefix('grocery/categories')->name('grocery.categories.')->group(function () {
         Route::get('/', [CategoryController::class, 'index'])->name('index');
@@ -226,6 +239,90 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
         Route::post('/evaluate', [LowStockController::class, 'evaluate'])->name('evaluate');
         Route::post('/alerts/{alert}/acknowledge', [LowStockController::class, 'acknowledge'])->name('alerts.acknowledge');
         Route::get('/export', [LowStockController::class, 'export'])->name('export');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/customer-collections')->name('grocery.customer-collections.')->group(function () {
+        Route::get('/', [CustomerCollectionController::class, 'index'])->name('index');
+        Route::get('/create', [CustomerCollectionController::class, 'create'])->name('create');
+        Route::post('/', [CustomerCollectionController::class, 'store'])->name('store');
+        Route::get('/export', [CustomerCollectionController::class, 'export'])->name('export');
+        Route::get('/customer/{customer}/history', [CustomerCollectionController::class, 'customerHistory'])->name('customer-history');
+        Route::get('/{customerCollection}', [CustomerCollectionController::class, 'show'])->name('show');
+        Route::get('/{customerCollection}/receipt', [CustomerCollectionController::class, 'receipt'])->name('receipt');
+        Route::get('/{customerCollection}/pdf', [CustomerCollectionController::class, 'pdf'])->name('pdf');
+        Route::get('/{customerCollection}/edit', [CustomerCollectionController::class, 'edit'])->name('edit');
+        Route::match(['put', 'patch', 'post'], '/{customerCollection}', [CustomerCollectionController::class, 'update'])->name('update');
+        Route::post('/{customerCollection}/post', [CustomerCollectionController::class, 'post'])->name('post');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/customer-credit-limits')->name('grocery.customer-credit-limits.')->group(function () {
+        Route::get('/', [CustomerCreditController::class, 'index'])->name('index');
+        Route::post('/business-settings', [CustomerCreditController::class, 'updateBusinessSettings'])->name('business-settings');
+        Route::post('/credit-check', [CustomerCreditController::class, 'creditCheck'])->name('credit-check');
+        Route::get('/export', [CustomerCreditController::class, 'export'])->name('export');
+        Route::get('/{customer}/edit', [CustomerCreditController::class, 'edit'])->name('edit');
+        Route::put('/{customer}', [CustomerCreditController::class, 'update'])->name('update');
+        Route::post('/{customer}/suspend', [CustomerCreditController::class, 'suspend'])->name('suspend');
+        Route::post('/{customer}/reinstate', [CustomerCreditController::class, 'reinstate'])->name('reinstate');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/customer-opening-balances')->name('grocery.customer-opening-balances.')->group(function () {
+        Route::get('/', [CustomerOpeningBalanceController::class, 'index'])->name('index');
+        Route::get('/create', [CustomerOpeningBalanceController::class, 'create'])->name('create');
+        Route::post('/', [CustomerOpeningBalanceController::class, 'store'])->name('store');
+        Route::get('/export', [CustomerOpeningBalanceController::class, 'export'])->name('export');
+        Route::get('/{openingBalance}', [CustomerOpeningBalanceController::class, 'show'])->name('show');
+        Route::get('/{openingBalance}/edit', [CustomerOpeningBalanceController::class, 'edit'])->name('edit');
+        Route::match(['put', 'patch', 'post'], '/{openingBalance}', [CustomerOpeningBalanceController::class, 'update'])->name('update');
+        Route::post('/{openingBalance}/post', [CustomerOpeningBalanceController::class, 'post'])->name('post');
+        Route::post('/{openingBalance}/reverse', [CustomerOpeningBalanceController::class, 'reverse'])->name('reverse');
+        Route::post('/{openingBalance}/cancel', [CustomerOpeningBalanceController::class, 'cancel'])->name('cancel');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/customer-groups')->name('grocery.customer-groups.')->group(function () {
+        Route::get('/', [CustomerGroupController::class, 'index'])->name('index');
+        Route::get('/create', [CustomerGroupController::class, 'create'])->name('create');
+        Route::post('/', [CustomerGroupController::class, 'store'])->name('store');
+        Route::post('/import-templates', [CustomerGroupController::class, 'importTemplates'])->name('import-templates');
+        Route::post('/pricing-preview', [CustomerGroupController::class, 'pricingPreview'])->name('pricing-preview');
+        Route::get('/export', [CustomerGroupController::class, 'export'])->name('export');
+        Route::get('/{customerGroup}', [CustomerGroupController::class, 'show'])->name('show');
+        Route::get('/{customerGroup}/edit', [CustomerGroupController::class, 'edit'])->name('edit');
+        Route::match(['put', 'patch', 'post'], '/{customerGroup}', [CustomerGroupController::class, 'update'])->name('update');
+        Route::patch('/{customerGroup}/status', [CustomerGroupController::class, 'updateStatus'])->name('status');
+        Route::post('/{customerGroup}/bulk-assign', [CustomerGroupController::class, 'bulkAssign'])->name('bulk-assign');
+        Route::delete('/{customerGroup}/members/{customer}', [CustomerGroupController::class, 'removeMember'])->name('members.remove');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/customers')->name('grocery.customers.')->group(function () {
+        Route::get('/statements', [CustomerStatementController::class, 'index'])->name('statements.index');
+        Route::get('/statements/export', [CustomerStatementController::class, 'export'])->name('statements.export');
+        Route::get('/ledger', [CustomerLedgerController::class, 'index'])->name('ledger.index');
+        Route::get('/ledger/export', [CustomerLedgerController::class, 'export'])->name('ledger.export');
+        Route::get('/ledger/{customer}/modal-ledger', [CustomerLedgerController::class, 'modalLedger'])->name('ledger.modal-ledger');
+        Route::get('/ledger/{customer}/modal-collection', [CustomerLedgerController::class, 'modalCollectionForm'])->name('ledger.modal-collection');
+        Route::get('/ledger/{customer}/modal-statement', [CustomerLedgerController::class, 'modalStatement'])->name('ledger.modal-statement');
+        Route::get('/', [CustomerController::class, 'index'])->name('index');
+        Route::get('/create', [CustomerController::class, 'create'])->name('create');
+        Route::post('/', [CustomerController::class, 'store'])->name('store');
+        Route::post('/ensure-walk-in', [CustomerController::class, 'ensureWalkIn'])->name('ensure-walk-in');
+        Route::get('/import-template', [CustomerController::class, 'importTemplate'])->name('import-template');
+        Route::post('/import', [CustomerController::class, 'import'])->name('import');
+        Route::get('/export', [CustomerController::class, 'export'])->name('export');
+        Route::get('/{customer}', [CustomerController::class, 'show'])->name('show');
+        Route::get('/{customer}/edit', [CustomerController::class, 'edit'])->name('edit');
+        Route::match(['put', 'patch', 'post'], '/{customer}', [CustomerController::class, 'update'])->name('update');
+        Route::patch('/{customer}/status', [CustomerController::class, 'updateStatus'])->name('status');
+        Route::get('/{customer}/image', [CustomerController::class, 'showImage'])->name('image');
+        Route::post('/{customer}/contacts', [CustomerController::class, 'storeContact'])->name('contacts.store');
+        Route::put('/{customer}/contacts/{contact}', [CustomerController::class, 'updateContact'])->name('contacts.update');
+        Route::delete('/{customer}/contacts/{contact}', [CustomerController::class, 'destroyContact'])->name('contacts.destroy');
+        Route::post('/{customer}/addresses', [CustomerController::class, 'storeAddress'])->name('addresses.store');
+        Route::put('/{customer}/addresses/{address}', [CustomerController::class, 'updateAddress'])->name('addresses.update');
+        Route::delete('/{customer}/addresses/{address}', [CustomerController::class, 'destroyAddress'])->name('addresses.destroy');
+        Route::post('/{customer}/documents', [CustomerController::class, 'storeDocument'])->name('documents.store');
+        Route::get('/{customer}/documents/{document}', [CustomerController::class, 'downloadDocument'])->name('documents.download');
+        Route::delete('/{customer}/documents/{document}', [CustomerController::class, 'destroyDocument'])->name('documents.destroy');
     });
 
     Route::middleware(['business.context.verify'])->prefix('grocery/suppliers')->name('grocery.suppliers.')->group(function () {

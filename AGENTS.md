@@ -16,10 +16,12 @@
 8. **Design Tokens & Dark Mode:** Use semantic CSS variables in `resources/css/app.css` (e.g. `--grocery-primary`). Support both light and dark themes via `useAppearance`.
 9. **Responsiveness & Accessibility:** Build mobile-first (`360px`+), avoid horizontal overflow, respect `prefers-reduced-motion` (`motion-reduce:transition-none`), and never invent fake dashboard metrics or broken links.
 10. **Unified Workspace Shell:** All authenticated ERP workspace pages must use the shared application shell (`AppLayout` / `AppSidebarLayout`) with appropriate dynamic module context. Do not introduce duplicate sidebar or header layouts.
+11. **Modal-Based Financial Actions Standard (G050.3):** All ERP financial dialogs must use `FinancialWorkspaceDialog` and render reusable content components (`mode="dialog"`) rather than entire standalone pages. Never render duplicate page headers, duplicate footer actions, or conflicting primary button styles inside dialogs. Support server-side pagination (`10 | 25 | 50 | 100`) and theme-aware active row highlighting (`customer.id` key, `3–4px` left border, preserved across modal close and pagination).
 
 ## Pricing & Costing Rules
 11. **Dynamic Purchase-Based Pricing:** Purchase prices are transaction-specific and may change for every purchase. Never treat a single fixed product purchase price as the authoritative historical or inventory cost. Future selling prices must support configurable purchase-cost-based pricing, and historical transactions must retain their original price and cost snapshots.
 12. **Compact Sidebar Submenu Spacing:** Sidebar submenus must use compact horizontal spacing and display complete single-line labels at the standard expanded sidebar width wherever possible. Avoid excessive nested padding, unnecessary indentation, and premature text truncation.
+13. **Global Sidebar Scroll Preservation & Active Item Visibility (UI009):** The shared `AppSidebar` must preserve `SidebarContent` `scrollTop` across Inertia navigations and browser refreshes, and reveal out-of-view active leaf items using nearest-edge container scrolling on mount/route change without overriding manual user scrolling or scrolling the main workspace. `SidebarHeader` and `SidebarFooter` must remain `shrink-0` while `SidebarContent` is `flex-1 min-h-0 overflow-y-auto overflow-x-hidden`.
 
 ## Phase 04 Permanent Completion Rules
 1. A database migration does not prove a feature is complete.

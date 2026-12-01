@@ -9,6 +9,11 @@ use Modules\Grocery\Contracts\PricingCostProvider;
 use Modules\Grocery\Models\Barcode;
 use Modules\Grocery\Models\Brand;
 use Modules\Grocery\Models\Category;
+use Modules\Grocery\Models\Customer;
+use Modules\Grocery\Models\CustomerCollection;
+use Modules\Grocery\Models\CustomerCreditPolicy;
+use Modules\Grocery\Models\CustomerGroup;
+use Modules\Grocery\Models\CustomerOpeningBalance;
 use Modules\Grocery\Models\Product;
 use Modules\Grocery\Models\ProductAttribute;
 use Modules\Grocery\Models\ProductVariant;
@@ -17,6 +22,11 @@ use Modules\Grocery\Models\UnitConversion;
 use Modules\Grocery\Policies\BarcodePolicy;
 use Modules\Grocery\Policies\BrandPolicy;
 use Modules\Grocery\Policies\CategoryPolicy;
+use Modules\Grocery\Policies\CustomerCollectionPolicy;
+use Modules\Grocery\Policies\CustomerCreditPolicyPolicy;
+use Modules\Grocery\Policies\CustomerGroupPolicy;
+use Modules\Grocery\Policies\CustomerOpeningBalancePolicy;
+use Modules\Grocery\Policies\CustomerPolicy;
 use Modules\Grocery\Policies\ProductAttributePolicy;
 use Modules\Grocery\Policies\ProductPolicy;
 use Modules\Grocery\Policies\ProductVariantPolicy;
@@ -41,6 +51,11 @@ class GroceryServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Category::class, CategoryPolicy::class);
+        Gate::policy(Customer::class, CustomerPolicy::class);
+        Gate::policy(CustomerCollection::class, CustomerCollectionPolicy::class);
+        Gate::policy(CustomerCreditPolicy::class, CustomerCreditPolicyPolicy::class);
+        Gate::policy(CustomerGroup::class, CustomerGroupPolicy::class);
+        Gate::policy(CustomerOpeningBalance::class, CustomerOpeningBalancePolicy::class);
         Gate::policy(Brand::class, BrandPolicy::class);
         Gate::policy(Unit::class, UnitPolicy::class);
         Gate::policy(UnitConversion::class, UnitConversionPolicy::class);
