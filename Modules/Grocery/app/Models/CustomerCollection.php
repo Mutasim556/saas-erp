@@ -19,6 +19,8 @@ class CustomerCollection extends Model
         'business_id',
         'customer_id',
         'shop_id',
+        'sale_payment_id',
+        'linked_sale_invoice_id',
         'reference_number',
         'collection_type',
         'collection_date',

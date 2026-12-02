@@ -28,6 +28,8 @@ interface Props {
         image: string | null;
         description: string | null;
         status: string;
+        tax_profile_id?: number | null;
+        tax_inclusion_override?: string | null;
         product_units: Array<{
             unit_id: number;
             numerator: string;
@@ -42,9 +44,10 @@ interface Props {
     subcategories: Array<{ id: number; parent_id: number; name: string; name_bn?: string | null }>;
     brands: Array<{ id: number; name: string }>;
     units: UnitOption[];
+    taxProfiles?: Array<{ id: number; code: string; name: string; classification: string; price_inclusion_mode: string }>;
 }
 
-export default function EditProduct({ product, categories, subcategories, brands, units }: Props) {
+export default function EditProduct({ product, categories, subcategories, brands, units, taxProfiles = [] }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Grocery', href: '/grocery' },
         { title: 'Products', href: '/grocery/products' },
@@ -70,6 +73,8 @@ export default function EditProduct({ product, categories, subcategories, brands
         remove_image: false,
         description: product.description ?? '',
         status: product.status,
+        tax_profile_id: product.tax_profile_id ? String(product.tax_profile_id) : '',
+        tax_inclusion_override: product.tax_inclusion_override ?? 'inherit',
         product_units: (product.product_units ?? []).map((pu) => ({
             unit_id: String(pu.unit_id),
             numerator: pu.numerator,
@@ -126,6 +131,7 @@ export default function EditProduct({ product, categories, subcategories, brands
                             subcategories={subcategories}
                             brands={brands}
                             units={units}
+                            taxProfiles={taxProfiles}
                             existingImageUrl={product.image ? `/storage/${product.image}` : null}
                             onSubmit={handleSubmit}
                             submitLabel="Save Changes"

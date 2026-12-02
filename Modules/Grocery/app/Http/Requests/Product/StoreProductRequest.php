@@ -62,6 +62,8 @@ class StoreProductRequest extends FormRequest
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'description' => ['nullable', 'string', 'max:2000'],
             'status' => ['nullable', Rule::in([CategoryStatus::Active->value, CategoryStatus::Inactive->value])],
+            'tax_profile_id' => ['nullable', 'integer', Rule::exists('grocery_tax_profiles', 'id')->where('business_id', $businessId)],
+            'tax_inclusion_override' => ['nullable', Rule::in(['inherit', 'exclusive', 'inclusive'])],
             'product_units' => ['nullable', 'array'],
             'product_units.*.unit_id' => ['required', 'integer', Rule::exists('grocery_units', 'id')->where('business_id', $businessId)],
             'product_units.*.numerator' => ['required', 'numeric', 'gt:0'],

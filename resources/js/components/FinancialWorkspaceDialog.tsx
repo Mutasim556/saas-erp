@@ -23,6 +23,10 @@ export interface FinancialWorkspaceDialogProps {
     onRetry?: () => void;
     isDirty?: boolean;
     isSubmitting?: boolean;
+    maxWidthClassName?: string;
+    headerClassName?: string;
+    bodyClassName?: string;
+    footerClassName?: string;
     children: React.ReactNode;
 }
 
@@ -39,6 +43,10 @@ export function FinancialWorkspaceDialog({
     onRetry,
     isDirty = false,
     isSubmitting = false,
+    maxWidthClassName = 'sm:w-[92vw] sm:max-w-[1400px]',
+    headerClassName = 'border-b bg-background/95',
+    bodyClassName = 'min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5',
+    footerClassName = 'shrink-0 border-t bg-background/95 px-5 py-3.5 backdrop-blur sm:px-6',
     children,
 }: FinancialWorkspaceDialogProps) {
     const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
@@ -67,14 +75,14 @@ export function FinancialWorkspaceDialog({
         <>
             <Dialog open={open} onOpenChange={handleAttemptClose}>
                 <DialogContent
-                    className="flex h-[100dvh] w-full max-w-full flex-col gap-0 overflow-hidden rounded-none p-0 transition-all duration-150 motion-reduce:transition-none sm:h-auto sm:max-h-[90dvh] sm:w-[92vw] sm:max-w-[1400px] sm:rounded-2xl"
+                    className={`flex h-[100dvh] w-full max-w-full flex-col gap-0 overflow-hidden rounded-none p-0 transition-all duration-150 motion-reduce:transition-none sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl ${maxWidthClassName}`}
                     onInteractOutside={(e) => {
                         if (isDirty || isSubmitting) {
                             e.preventDefault();
                         }
                     }}
                 >
-                    <DialogHeader className="shrink-0 flex flex-row items-center justify-between gap-4 border-b bg-background/95 px-5 py-3.5 backdrop-blur sm:px-6">
+                    <DialogHeader className={`shrink-0 flex flex-row items-center justify-between gap-4 px-5 py-3.5 backdrop-blur sm:px-6 ${headerClassName}`}>
                         <div className="flex min-w-0 items-center gap-3">
                             {icon && (
                                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -97,7 +105,7 @@ export function FinancialWorkspaceDialog({
                         </div>
                     </DialogHeader>
 
-                    <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
+                    <div className={bodyClassName}>
                         {isLoading ? (
                             <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 text-muted-foreground">
                                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -123,7 +131,7 @@ export function FinancialWorkspaceDialog({
                     </div>
 
                     {footer && (
-                        <DialogFooter className="shrink-0 border-t bg-background/95 px-5 py-3.5 backdrop-blur sm:px-6">
+                        <DialogFooter className={footerClassName}>
                             {footer}
                         </DialogFooter>
                     )}

@@ -27,6 +27,8 @@ class Category extends Model
         'color',
         'sort_order',
         'status',
+        'tax_profile_id',
+        'tax_inclusion_override',
     ];
 
     protected function casts(): array

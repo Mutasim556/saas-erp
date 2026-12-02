@@ -37,6 +37,8 @@ export interface ProductFormData {
     remove_image: boolean;
     description: string;
     status: string;
+    tax_profile_id?: string;
+    tax_inclusion_override?: string;
     product_units: ProductUnitRow[];
 }
 
@@ -61,6 +63,7 @@ interface ProductFormProps {
     subcategories: CategoryOption[];
     brands: BrandOption[];
     units: UnitOption[];
+    taxProfiles?: Array<{ id: number; code: string; name: string; classification: string; price_inclusion_mode: string }>;
     existingImageUrl?: string | null;
     onSubmit: (e: React.FormEvent) => void;
     submitLabel: string;
@@ -84,6 +87,7 @@ export function ProductForm({
     subcategories,
     brands,
     units,
+    taxProfiles = [],
     existingImageUrl,
     onSubmit,
     submitLabel,
@@ -419,6 +423,36 @@ export function ProductForm({
                                 }}
                             />
                         </label>
+
+                        <div className="grid gap-4 rounded-xl border p-4 sm:grid-cols-2">
+                            <div className="space-y-1.5">
+                                <Label>Tax &amp; VAT Profile</Label>
+                                <select
+                                    value={data.tax_profile_id ?? ''}
+                                    onChange={(e) => setData('tax_profile_id', e.target.value)}
+                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                >
+                                    <option value="">Inherit Category / Business Default</option>
+                                    {taxProfiles.map((tp) => (
+                                        <option key={tp.id} value={tp.id}>
+                                            {tp.code} — {tp.name} ({tp.classification})
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label>Tax Inclusion Mode</Label>
+                                <select
+                                    value={data.tax_inclusion_override ?? 'inherit'}
+                                    onChange={(e) => setData('tax_inclusion_override', e.target.value)}
+                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                >
+                                    <option value="inherit">Inherit Profile / Default</option>
+                                    <option value="exclusive">Tax Exclusive</option>
+                                    <option value="inclusive">Tax Inclusive</option>
+                                </select>
+                            </div>
+                        </div>
                     </CardContent>
                 </Card>
             )}

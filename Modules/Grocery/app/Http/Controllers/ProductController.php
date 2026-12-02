@@ -20,6 +20,7 @@ use Modules\Grocery\Http\Requests\Product\UpdateProductRequest;
 use Modules\Grocery\Models\Brand;
 use Modules\Grocery\Models\Category;
 use Modules\Grocery\Models\Product;
+use Modules\Grocery\Models\TaxProfile;
 use Modules\Grocery\Models\Unit;
 
 class ProductController extends Controller
@@ -121,6 +122,7 @@ class ProductController extends Controller
             'subcategories' => Category::query()->forBusiness($businessId)->whereNotNull('parent_id')->active()->orderBy('name')->get(['id', 'parent_id', 'name', 'name_bn']),
             'brands' => Brand::query()->forBusiness($businessId)->active()->orderBy('name')->get(['id', 'name']),
             'units' => Unit::query()->forBusiness($businessId)->active()->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'short_name', 'unit_type', 'allow_decimal', 'decimal_precision']),
+            'taxProfiles' => TaxProfile::query()->where('business_id', $businessId)->where('status', 'active')->orderBy('name')->get(['id', 'code', 'name', 'classification', 'price_inclusion_mode']),
             'productTypes' => ProductType::options(),
         ]);
     }
@@ -145,7 +147,7 @@ class ProductController extends Controller
     {
         Gate::authorize('view', $product);
 
-        $product->load(['category', 'subcategory', 'brand', 'baseUnit', 'netContentUnit', 'productUnits.unit', 'creator', 'updater']);
+        $product->load(['category', 'subcategory', 'brand', 'baseUnit', 'netContentUnit', 'taxProfile', 'productUnits.unit', 'creator', 'updater']);
 
         return Inertia::render('Grocery::Products/Show', [
             'product' => $product,
@@ -168,6 +170,7 @@ class ProductController extends Controller
             'subcategories' => Category::query()->forBusiness($businessId)->whereNotNull('parent_id')->active()->orderBy('name')->get(['id', 'parent_id', 'name', 'name_bn']),
             'brands' => Brand::query()->forBusiness($businessId)->active()->orderBy('name')->get(['id', 'name']),
             'units' => Unit::query()->forBusiness($businessId)->active()->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'short_name', 'unit_type', 'allow_decimal', 'decimal_precision']),
+            'taxProfiles' => TaxProfile::query()->where('business_id', $businessId)->where('status', 'active')->orderBy('name')->get(['id', 'code', 'name', 'classification', 'price_inclusion_mode']),
             'productTypes' => ProductType::options(),
         ]);
     }

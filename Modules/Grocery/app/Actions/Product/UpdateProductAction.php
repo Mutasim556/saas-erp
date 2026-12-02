@@ -42,6 +42,12 @@ class UpdateProductAction
                 'image' => array_key_exists('image', $data) ? $data['image'] : $product->image,
                 'description' => isset($data['description']) && $data['description'] !== '' ? trim((string) $data['description']) : null,
                 'status' => $data['status'] ?? $product->status->value,
+                'tax_profile_id' => array_key_exists('tax_profile_id', $data)
+                    ? (! empty($data['tax_profile_id']) ? (int) $data['tax_profile_id'] : null)
+                    : $product->tax_profile_id,
+                'tax_inclusion_override' => array_key_exists('tax_inclusion_override', $data)
+                    ? (! empty($data['tax_inclusion_override']) && $data['tax_inclusion_override'] !== 'inherit' ? $data['tax_inclusion_override'] : null)
+                    : $product->tax_inclusion_override,
                 'updated_by' => $userId,
             ]);
 

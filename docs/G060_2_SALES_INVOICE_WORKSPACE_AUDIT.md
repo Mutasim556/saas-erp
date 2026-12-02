@@ -1,0 +1,12 @@
+# G060.2 — Sales Invoice Workspace & Details Modal Audit
+
+## 1. Root Causes Identified
+1. **Duplicate Pagination:** `SalesInvoices/Index.tsx` rendered `<DataTable />` without `manualPagination`, `paginationMeta`, or `onPageChange`, causing `DataTable.tsx` to render a client-side `ServerPagination` bar above the page's own server-side pagination footer.
+2. **Draft-Centric Copy & Incomplete KPIs:** `SalesInvoiceController::index()` only aggregated draft counts/values and `posted_count`, and the page header described the workspace as managing draft invoices.
+3. **Invoice Details Modal Terminology & Formatting:** `SalesInvoiceDetailsDialog.tsx` labeled posted invoice totals as `Final Draft Total`, formatted BDT with `.toLocaleString()` (`৳150`, `৳7.5`, `৳142.5`), placed `Version` in Overview, and lacked a `Returns & Refunds` tab or `Customer Settlement` tab.
+4. **`INV-000001` Database Verification (`saas_erp`):** Confirmed `gross_subtotal = 150.0000`, `invoice_discount_amount = 7.5000`, `total_tax = 0.0000`, `final_total = 142.5000`, `paid_amount = 142.50`, `due_amount = 0.00`, `document_status = posted`, `payment_status = paid`, `return_status = partially_returned`.
+
+## 2. Corrective Implementation
+- **Backend (`SalesInvoiceController.php`):** Added full-filtered dataset KPIs (Total Posted Sales, Net Sales After Returns excl. tax, Money Received on Sales excluding advance applications, Outstanding Dues, Discounts, Tax, Returns, Drafts), `Asia/Dhaka` date-range presets, `tab` / `payment_status` / `return_status` / `warehouse_id` / `payment_method_id` / `customer_group_id` / amount-range filters, payment reference search, and `salesReturns` eager loading in `show()`.
+- **Dashboard (`SalesInvoices/Index.tsx`):** Renamed to **Sales Invoices**, added status tabs, primary & expandable secondary UI011 `MetricCardGrid`, single `ServerPagination` via `DataTable` (`manualPagination={true}`, `10|25|50|100`), independent Document/Payment/Return badges, active row highlighting, and contextual row actions (`View`, `Edit`, `Return`).
+- **Details Modal (`SalesInvoiceDetailsDialog.tsx`):** Redesigned with `1180px` `FinancialWorkspaceDialog` gradient header, 7 organized tabs (`Overview`, `Products` [with Discounts & Tax], `Payments`, `Customer Settlement`, `Inventory` [with Stock Movements & authorized Cost Allocation], `Returns`, `Activity History`), `formatBdt()` 2-decimal formatting, `POSCustomerFinancialModal` integration, and permanent footer (`Collect Due`, `Return Items`, `Preview / Print`, `Close`).

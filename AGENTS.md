@@ -58,3 +58,11 @@
 8. A beautiful form with missing functionality is not a completed form.
 9. A successful build does not prove that editing functionality works.
 10. These requirements apply permanently to every existing and future ERP module.
+
+## Phase 06 — Grocery POS Permanent Rules (G053–G066)
+1. **Roadmap Sequence:** Preserve the original 125-task roadmap (`G053`–`G066`) and implement one task at a time; never mark unimplemented future POS tasks as complete.
+2. **Non-Posting Drafts vs. Atomic Posting:** Draft carts (`G053–G059`) and held invoices (`G066`) must never mutate stock, financial accounts, or customer ledgers. Live checkout (`G060`) must execute in one atomic transaction with idempotency keys and row locking (`lockForUpdate`).
+3. **Authoritative Reuse:** Reuse G020 (`Barcode`), G021–G022 (`CustomerGroupPricingService`), G033 (`ExpiryTrackingService` / batch restrictions), G049 (`CustomerCreditValidationService`), G051 (`CustomerCollectionService`), and G051.2 receipt printing.
+4. **Revenue & Balance Integrity:** Never count previous due collections or customer advance applications as new sales revenue, never create cash/bank receipts for advance applications, and always protect the generic Walk-in Customer from unauthorized credit sales.
+5. **Immutable Historical Snapshots:** Posted POS invoices and reprints (`G065`) must preserve original prices, discounts, taxes, allocations, and customer balances at posting.
+6. **Independent Scrolling & Permanent Checkout Footer (G060.1):** The POS workspace must fit `h-dvh` with `min-h-0 min-w-0 overflow-hidden` on grid/flex parents so catalog and cart rows scroll independently inside `.erp-scroll-region min-h-0 flex-1 overflow-y-auto`, and the `shrink-0` checkout footer + primary action buttons remain permanently visible inside the viewport from `0` to `100+` cart lines.

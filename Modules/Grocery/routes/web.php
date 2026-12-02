@@ -23,8 +23,14 @@ use Modules\Grocery\Http\Controllers\ProductAttributeController;
 use Modules\Grocery\Http\Controllers\ProductController;
 use Modules\Grocery\Http\Controllers\ProductImportExportController;
 use Modules\Grocery\Http\Controllers\ProductVariantController;
+use Modules\Grocery\Http\Controllers\PaymentSettingsController;
 use Modules\Grocery\Http\Controllers\Phase04NavigationController;
 use Modules\Grocery\Http\Controllers\PosController;
+use Modules\Grocery\Http\Controllers\SalesInvoiceController;
+use Modules\Grocery\Http\Controllers\SalesPaymentController;
+use Modules\Grocery\Http\Controllers\DocumentPrintController;
+use Modules\Grocery\Http\Controllers\HeldSaleController;
+use Modules\Grocery\Http\Controllers\SalesReturnController;
 use Modules\Grocery\Http\Controllers\PurchaseInvoiceController;
 use Modules\Grocery\Http\Controllers\ShopPricingController;
 use Modules\Grocery\Http\Controllers\SkuController;
@@ -33,6 +39,7 @@ use Modules\Grocery\Http\Controllers\StockSafetyController;
 use Modules\Grocery\Http\Controllers\SubcategoryController;
 use Modules\Grocery\Http\Controllers\SupplierController;
 use Modules\Grocery\Http\Controllers\SupplierOpeningBalanceController;
+use Modules\Grocery\Http\Controllers\TaxSettingsController;
 use Modules\Grocery\Http\Controllers\UnitController;
 use Modules\Grocery\Http\Controllers\UnitConversionController;
 use Modules\Grocery\Http\Controllers\ValuationController;
@@ -40,9 +47,61 @@ use Modules\Grocery\Http\Controllers\ValuationController;
 Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
     Route::get('/grocery', [GroceryController::class, 'index'])->name('grocery.dashboard');
 
+    Route::middleware(['business.context.verify'])->prefix('grocery/sales-invoices')->name('grocery.sales-invoices.')->group(function () {
+        Route::get('/', [SalesInvoiceController::class, 'index'])->name('index');
+        Route::get('/export', [SalesInvoiceController::class, 'export'])->name('export');
+        Route::post('/from-pos', [SalesInvoiceController::class, 'storeFromPos'])->name('from-pos');
+        Route::post('/numbering-settings', [SalesInvoiceController::class, 'updateNumberingSettings'])->name('numbering-settings.update');
+        Route::get('/{saleInvoice}', [SalesInvoiceController::class, 'show'])->name('show');
+        Route::put('/{saleInvoice}', [SalesInvoiceController::class, 'update'])->name('update');
+        Route::post('/{saleInvoice}/validate', [SalesInvoiceController::class, 'validateDraft'])->name('validate');
+        Route::post('/{saleInvoice}/cancel', [SalesInvoiceController::class, 'cancel'])->name('cancel');
+        Route::post('/{saleInvoice}/post', [SalesInvoiceController::class, 'post'])->name('post');
+    });
+
     Route::middleware(['business.context.verify'])->prefix('grocery/pos')->name('grocery.pos.')->group(function () {
         Route::get('/', [PosController::class, 'index'])->name('index');
         Route::get('/catalog', [PosController::class, 'catalog'])->name('catalog');
+        Route::get('/scan', [PosController::class, 'scan'])->name('scan');
+        Route::get('/customers', [PosController::class, 'customers'])->name('customers');
+        Route::post('/customers', [PosController::class, 'storeCustomer'])->name('customers.store');
+        Route::get('/customers/{customer}/summary', [PosController::class, 'customerSummary'])->name('customer-summary');
+        Route::get('/customers/{customer}/financial-modal-data', [PosController::class, 'customerModalData'])->name('customer-modal-data');
+        Route::get('/customers/{customer}/obligations', [PosController::class, 'customerObligations'])->name('customer-obligations');
+        Route::post('/settlement/preview', [PosController::class, 'settlementPreview'])->name('settlement.preview');
+        Route::get('/draft', [PosController::class, 'showDraft'])->name('draft.show');
+        Route::put('/draft', [PosController::class, 'saveDraft'])->name('draft.save');
+        Route::delete('/draft', [PosController::class, 'clearDraft'])->name('draft.clear');
+        Route::post('/draft/revalidate', [PosController::class, 'revalidateDraft'])->name('draft.revalidate');
+        Route::post('/units/calculate-by-amount', [PosController::class, 'calculateByAmount'])->name('units.by-amount');
+        Route::post('/units/convert-line', [PosController::class, 'convertLineUnit'])->name('units.convert-line');
+        Route::get('/pricing/details', [PosController::class, 'pricingDetails'])->name('pricing.details');
+        Route::post('/pricing/override', [PosController::class, 'overrideLinePrice'])->name('pricing.override');
+        Route::post('/pricing/preview-reprice', [PosController::class, 'previewReprice'])->name('pricing.preview-reprice');
+        Route::post('/discounts/validate', [PosController::class, 'validateDiscounts'])->name('discounts.validate');
+        Route::post('/discounts/approve', [PosController::class, 'approveDiscount'])->name('discounts.approve');
+        Route::post('/checkout', [PosController::class, 'checkout'])->name('checkout');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/sales-payments')->name('grocery.sales-payments.')->group(function () {
+        Route::get('/', [SalesPaymentController::class, 'index'])->name('index');
+        Route::get('/export', [SalesPaymentController::class, 'export'])->name('export');
+        Route::get('/{salePayment}', [SalesPaymentController::class, 'show'])->name('show');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/settings/payments')->name('grocery.settings.payments.')->group(function () {
+        Route::get('/', [PaymentSettingsController::class, 'index'])->name('index');
+        Route::post('/methods', [PaymentSettingsController::class, 'storeMethod'])->name('methods.store');
+        Route::match(['put', 'patch', 'post'], '/methods/{paymentMethod}', [PaymentSettingsController::class, 'updateMethod'])->name('methods.update');
+        Route::post('/accounts', [PaymentSettingsController::class, 'storeAccount'])->name('accounts.store');
+        Route::match(['put', 'patch', 'post'], '/accounts/{financialAccount}', [PaymentSettingsController::class, 'updateAccount'])->name('accounts.update');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/settings/tax')->name('grocery.settings.tax.')->group(function () {
+        Route::get('/', [TaxSettingsController::class, 'index'])->name('index');
+        Route::post('/profiles', [TaxSettingsController::class, 'storeProfile'])->name('profiles.store');
+        Route::match(['put', 'patch', 'post'], '/profiles/{taxProfile}', [TaxSettingsController::class, 'updateProfile'])->name('profiles.update');
+        Route::post('/general', [TaxSettingsController::class, 'updateSettings'])->name('general.update');
     });
 
     Route::middleware(['business.context.verify'])->prefix('grocery/categories')->name('grocery.categories.')->group(function () {
@@ -379,5 +438,50 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
         Route::get('/purchase-returns', [Phase04NavigationController::class, 'purchaseReturns'])->name('purchase-returns.index');
         Route::post('/purchase-returns', [Phase04NavigationController::class, 'storePurchaseReturn'])->name('purchase-returns.store');
         Route::post('/purchase-returns/{purchaseReturn}/dispatch', [Phase04NavigationController::class, 'dispatchPurchaseReturn'])->name('purchase-returns.dispatch');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/sales-returns')->name('grocery.sales-returns.')->group(function () {
+        Route::get('/', [SalesReturnController::class, 'index'])->name('index');
+        Route::get('/create', [SalesReturnController::class, 'create'])->name('create');
+        Route::get('/export', [SalesReturnController::class, 'export'])->name('export');
+        Route::get('/invoices/search', [SalesReturnController::class, 'searchInvoices'])->name('invoices.search');
+        Route::get('/invoices/{invoice}/context', [SalesReturnController::class, 'invoiceContext'])->name('invoices.context');
+        Route::post('/preview', [SalesReturnController::class, 'preview'])->name('preview');
+        Route::post('/draft', [SalesReturnController::class, 'saveDraft'])->name('draft');
+        Route::post('/exchange', [SalesReturnController::class, 'exchange'])->name('exchange');
+        Route::post('/', [SalesReturnController::class, 'store'])->name('store');
+        Route::get('/{salesReturn}', [SalesReturnController::class, 'show'])->name('show');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/held-sales')->name('grocery.held-sales.')->group(function () {
+        Route::get('/', [HeldSaleController::class, 'manage'])->name('index');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/pos/held-sales')->name('grocery.pos.held-sales.')->group(function () {
+        Route::get('/', [HeldSaleController::class, 'index'])->name('index');
+        Route::post('/', [HeldSaleController::class, 'store'])->name('store');
+        Route::get('/{heldSale}', [HeldSaleController::class, 'show'])->name('show');
+        Route::patch('/{heldSale}/notes', [HeldSaleController::class, 'updateNotes'])->name('notes');
+        Route::post('/{heldSale}/resume', [HeldSaleController::class, 'resume'])->name('resume');
+        Route::post('/{heldSale}/complete', [HeldSaleController::class, 'complete'])->name('complete');
+        Route::post('/{heldSale}/cancel', [HeldSaleController::class, 'cancel'])->name('cancel');
+        Route::post('/{heldSale}/recover', [HeldSaleController::class, 'recover'])->name('recover');
+        Route::delete('/{heldSale}', [HeldSaleController::class, 'cancel'])->name('destroy');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/printing')->name('grocery.printing.')->group(function () {
+        Route::get('/{documentType}/preview', [DocumentPrintController::class, 'preview'])->name('preview.standalone');
+        Route::get('/{documentType}/{documentId}/preview', [DocumentPrintController::class, 'preview'])->name('preview');
+        Route::get('/{documentType}/pdf', [DocumentPrintController::class, 'downloadPdf'])->name('pdf.standalone');
+        Route::get('/{documentType}/{documentId}/pdf', [DocumentPrintController::class, 'downloadPdf'])->name('pdf');
+        Route::post('/{documentType}/audit', [DocumentPrintController::class, 'recordPrintAudit'])->name('audit.standalone');
+        Route::post('/{documentType}/{documentId}/audit', [DocumentPrintController::class, 'recordPrintAudit'])->name('audit');
+    });
+
+    Route::middleware(['business.context.verify'])->prefix('grocery/settings/printing')->name('grocery.settings.printing.')->group(function () {
+        Route::get('/', [DocumentPrintController::class, 'settings'])->name('index');
+        Route::post('/', [DocumentPrintController::class, 'updateSettings'])->name('update');
+        Route::post('/profiles', [DocumentPrintController::class, 'storeProfile'])->name('profiles.store');
+        Route::delete('/profiles/{profile}', [DocumentPrintController::class, 'deleteProfile'])->name('profiles.destroy');
     });
 });

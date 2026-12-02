@@ -17,8 +17,15 @@ class PaymentMethod extends Model
         'name',
         'name_bn',
         'method_type',
+        'icon',
+        'color',
         'requires_reference',
         'requires_clearance',
+        'requires_confirmation',
+        'requires_receiving_account',
+        'default_financial_account_id',
+        'allowed_shop_ids',
+        'display_order',
         'status',
         'created_by',
     ];
@@ -28,6 +35,15 @@ class PaymentMethod extends Model
         return [
             'requires_reference' => 'boolean',
             'requires_clearance' => 'boolean',
+            'requires_confirmation' => 'boolean',
+            'requires_receiving_account' => 'boolean',
+            'allowed_shop_ids' => 'array',
+            'display_order' => 'integer',
         ];
+    }
+
+    public function defaultAccount(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(FinancialAccount::class, 'default_financial_account_id');
     }
 }

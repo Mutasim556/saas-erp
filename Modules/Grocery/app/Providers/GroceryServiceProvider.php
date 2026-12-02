@@ -32,7 +32,7 @@ use Modules\Grocery\Policies\ProductPolicy;
 use Modules\Grocery\Policies\ProductVariantPolicy;
 use Modules\Grocery\Policies\UnitConversionPolicy;
 use Modules\Grocery\Policies\UnitPolicy;
-use Modules\Grocery\Services\UnavailablePricingCostProvider;
+use Modules\Grocery\Services\InventoryPricingCostProvider;
 use Nwidart\Modules\Traits\PathNamespace;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -77,7 +77,7 @@ class GroceryServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(PricingCostProvider::class, UnavailablePricingCostProvider::class);
+        $this->app->bind(PricingCostProvider::class, InventoryPricingCostProvider::class);
         $this->app->register(EventServiceProvider::class);
         $this->app->register(RouteServiceProvider::class);
     }

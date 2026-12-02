@@ -135,6 +135,24 @@ class InventoryValuationService
         int $actorId,
         ?string $idempotencyKey = null,
     ): InventoryValuationMovement {
+        return $this->recordOutgoingDetailed($movement, $actorId, $idempotencyKey)['movement'];
+    }
+
+    /**
+     * Record an outgoing inventory valuation movement and return layer-level breakdown for sales cost allocation.
+     *
+     * @return array{
+     *     movement: InventoryValuationMovement,
+     *     method: CostingMethod,
+     *     total_value_exact: string,
+     *     layers: array<int, array{layer_id: int|null, quantity: string, unit_cost: string, value: string}>
+     * }
+     */
+    public function recordOutgoingDetailed(
+        StockMovement $movement,
+        int $actorId,
+        ?string $idempotencyKey = null,
+    ): array {
         $key = $idempotencyKey ?: "val-out-{$movement->id}";
 
         return DB::transaction(function () use ($movement, $actorId, $key) {
@@ -144,7 +162,20 @@ class InventoryValuationService
                 ->first();
 
             if ($existing) {
-                return $existing;
+                $existingMethod = CostingMethod::tryFrom((string) $existing->costing_method) ?? $this->resolveMethod($movement->business_id);
+                $valAbs = ltrim((string) $existing->value_change, '-');
+
+                return [
+                    'movement' => $existing,
+                    'method' => $existingMethod,
+                    'total_value_exact' => $valAbs,
+                    'layers' => [[
+                        'layer_id' => null,
+                        'quantity' => (string) $existing->quantity,
+                        'unit_cost' => (string) $existing->unit_cost,
+                        'value' => $valAbs,
+                    ]],
+                ];
             }
 
             $balance = InventoryValuationBalance::query()
@@ -166,7 +197,9 @@ class InventoryValuationService
             }
 
             if ($method === CostingMethod::Fifo) {
-                $outgoingValue = $this->consumeFifoLayers($movement->business_id, $movement->variant_id, $movement->warehouse_id, $qty);
+                $fifo = $this->consumeFifoLayersWithBreakdown($movement->business_id, $movement->variant_id, $movement->warehouse_id, $qty);
+                $outgoingValue = $fifo['total_value'];
+                $layerBreakdown = $fifo['layers'];
             } else {
                 // Moving weighted average with exact residual allocation on pool exhaustion
                 if (bccomp($balance->valued_quantity, $qty, self::SCALE) === 0) {
@@ -175,6 +208,13 @@ class InventoryValuationService
                     $avg = bcdiv($balance->known_inventory_value, $balance->valued_quantity, 12);
                     $outgoingValue = bcmul($qty, $avg, self::SCALE);
                 }
+                $unitForRow = bccomp($qty, '0', self::SCALE) > 0 ? bcdiv($outgoingValue, $qty, self::SCALE) : '0.000000';
+                $layerBreakdown = [[
+                    'layer_id' => null,
+                    'quantity' => $qty,
+                    'unit_cost' => $unitForRow,
+                    'value' => $outgoingValue,
+                ]];
             }
 
             $unitCost = bccomp($qty, '0', self::SCALE) > 0 ? bcdiv($outgoingValue, $qty, self::SCALE) : '0.000000';
@@ -204,11 +244,24 @@ class InventoryValuationService
                 'version' => $balance->version + 1,
             ]);
 
-            return $valMovement;
+            return [
+                'movement' => $valMovement,
+                'method' => $method,
+                'total_value_exact' => $outgoingValue,
+                'layers' => $layerBreakdown,
+            ];
         });
     }
 
     protected function consumeFifoLayers(int $businessId, int $variantId, int $warehouseId, string $qty): string
+    {
+        return $this->consumeFifoLayersWithBreakdown($businessId, $variantId, $warehouseId, $qty)['total_value'];
+    }
+
+    /**
+     * @return array{total_value: string, layers: array<int, array{layer_id: int, quantity: string, unit_cost: string, value: string}>}
+     */
+    protected function consumeFifoLayersWithBreakdown(int $businessId, int $variantId, int $warehouseId, string $qty): array
     {
         $layers = InventoryCostLayer::query()
             ->where('business_id', $businessId)
@@ -222,6 +275,7 @@ class InventoryValuationService
 
         $remaining = $qty;
         $totalValue = '0.000000';
+        $breakdown = [];
 
         foreach ($layers as $layer) {
             if (bccomp($remaining, '0', self::SCALE) <= 0) {
@@ -242,11 +296,21 @@ class InventoryValuationService
                 'remaining_value' => bcsub((string) $layer->remaining_value, $takeVal, self::SCALE),
             ]);
 
+            $breakdown[] = [
+                'layer_id' => $layer->id,
+                'quantity' => $takeQty,
+                'unit_cost' => (string) $layer->unit_cost,
+                'value' => $takeVal,
+            ];
+
             $totalValue = bcadd($totalValue, $takeVal, self::SCALE);
             $remaining = bcsub($remaining, $takeQty, self::SCALE);
         }
 
-        return $totalValue;
+        return [
+            'total_value' => $totalValue,
+            'layers' => $breakdown,
+        ];
     }
 
     protected function resolveCompleteness(string $valuedQty, string $unresolvedQty): string

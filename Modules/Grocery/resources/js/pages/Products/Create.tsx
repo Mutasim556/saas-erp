@@ -14,6 +14,7 @@ interface Props {
     subcategories: Array<{ id: number; parent_id: number; name: string; name_bn?: string | null }>;
     brands: Array<{ id: number; name: string }>;
     units: UnitOption[];
+    taxProfiles?: Array<{ id: number; code: string; name: string; classification: string; price_inclusion_mode: string }>;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -22,7 +23,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Create Product', href: '/grocery/products/create' },
 ];
 
-export default function CreateProduct({ categories, subcategories, brands, units }: Props) {
+export default function CreateProduct({ categories, subcategories, brands, units, taxProfiles = [] }: Props) {
     const { data, setData, post, processing, errors } = useForm<ProductFormData>({
         name: '',
         name_bn: '',
@@ -40,6 +41,8 @@ export default function CreateProduct({ categories, subcategories, brands, units
         remove_image: false,
         description: '',
         status: 'active',
+        tax_profile_id: '',
+        tax_inclusion_override: 'inherit',
         product_units: [],
     });
 
@@ -88,6 +91,7 @@ export default function CreateProduct({ categories, subcategories, brands, units
                             subcategories={subcategories}
                             brands={brands}
                             units={units}
+                            taxProfiles={taxProfiles}
                             onSubmit={handleSubmit}
                             submitLabel="Save Product"
                             cancelHref="/grocery/products"

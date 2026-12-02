@@ -37,6 +37,8 @@ class ProductVariant extends Model
         'track_expiry',
         'sort_order',
         'status',
+        'tax_profile_id',
+        'tax_inclusion_override',
         'created_by',
         'updated_by',
     ];

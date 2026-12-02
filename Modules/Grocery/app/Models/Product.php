@@ -39,6 +39,8 @@ class Product extends Model
         'image',
         'description',
         'status',
+        'tax_profile_id',
+        'tax_inclusion_override',
         'created_by',
         'updated_by',
     ];
@@ -78,6 +80,11 @@ class Product extends Model
     public function netContentUnit(): BelongsTo
     {
         return $this->belongsTo(Unit::class, 'net_content_unit_id');
+    }
+
+    public function taxProfile(): BelongsTo
+    {
+        return $this->belongsTo(TaxProfile::class, 'tax_profile_id');
     }
 
     public function productUnits(): HasMany

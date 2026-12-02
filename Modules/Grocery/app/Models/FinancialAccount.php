@@ -22,6 +22,7 @@ class FinancialAccount extends Model
         'current_balance',
         'is_initialized',
         'allow_overdraft',
+        'is_default',
         'status',
         'created_by',
     ];
@@ -33,6 +34,7 @@ class FinancialAccount extends Model
             'current_balance' => 'string',
             'is_initialized' => 'boolean',
             'allow_overdraft' => 'boolean',
+            'is_default' => 'boolean',
         ];
     }
 

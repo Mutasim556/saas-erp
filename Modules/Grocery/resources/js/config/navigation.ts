@@ -76,10 +76,10 @@ export const groceryNavSections: NavSection[] = [
                 defaultOpen: false,
                 items: [
                     { title: 'Point of Sale', href: '/grocery/pos', permission: 'grocery.pos.access' },
-                    { title: 'Sales List', href: null, disabled: true, badge: 'Soon', permission: 'grocery.sales.view' },
-                    { title: 'New Sale', href: null, disabled: true, badge: 'Soon', permission: 'grocery.sales.create' },
-                    { title: 'Held Invoices', href: null, disabled: true, badge: 'Soon', permission: 'grocery.sales.hold' },
-                    { title: 'Sales Returns', href: null, disabled: true, badge: 'Soon', permission: 'grocery.sales_returns.view' },
+                    { title: 'Sales List', href: '/grocery/sales-invoices', permission: 'grocery.products.view' },
+                    { title: 'New Sale', href: '/grocery/pos', permission: 'grocery.pos.access' },
+                    { title: 'Held Sales', href: '/grocery/held-sales', permission: 'grocery.products.view' },
+                    { title: 'Sales Returns', href: '/grocery/sales-returns', permission: 'grocery.products.view' },
                 ],
             },
             {
@@ -151,7 +151,7 @@ export const groceryNavSections: NavSection[] = [
                 items: [
                     { title: 'Expenses', href: null, disabled: true, badge: 'Soon', permission: 'grocery.expenses.view' },
                     { title: 'Cashbook', href: null, disabled: true, badge: 'Soon', permission: 'grocery.cashbook.view' },
-                    { title: 'Payments', href: null, disabled: true, badge: 'Soon', permission: 'grocery.payments.view' },
+                    { title: 'Payments', href: '/grocery/sales-payments', permission: 'grocery.products.view' },
                     { title: 'Cash Registers', href: null, disabled: true, badge: 'Soon', permission: 'grocery.registers.view' },
                     { title: 'Daily Closing', href: null, disabled: true, badge: 'Soon', permission: 'grocery.closing.view' },
                 ],
@@ -184,6 +184,9 @@ export const groceryNavSections: NavSection[] = [
                 icon: Settings,
                 defaultOpen: false,
                 items: [
+                    { title: 'Tax & VAT Settings', href: '/grocery/settings/tax', permission: 'grocery.products.view' },
+                    { title: 'Payment Settings', href: '/grocery/settings/payments', permission: 'grocery.products.view' },
+                    { title: 'Print & Invoice Settings', href: '/grocery/settings/printing', permission: 'grocery.products.view' },
                     { title: 'Grocery Settings', href: null, disabled: true, badge: 'Soon', permission: 'grocery.settings.manage' },
                     { title: 'Shops', href: '/businesses/shops', permission: 'business.shops.view' },
                     { title: 'Employees', href: null, disabled: true, badge: 'Soon', permission: 'business.employees.view' },

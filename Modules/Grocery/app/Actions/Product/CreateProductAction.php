@@ -48,6 +48,8 @@ class CreateProductAction
                 'net_content_quantity' => ! empty($data['net_content_quantity']) ? (string) $data['net_content_quantity'] : null,
                 'net_content_unit_id' => ! empty($data['net_content_unit_id']) ? (int) $data['net_content_unit_id'] : null,
                 'track_batches' => $trackBatches,
+                'tax_profile_id' => ! empty($data['tax_profile_id']) ? (int) $data['tax_profile_id'] : null,
+                'tax_inclusion_override' => ! empty($data['tax_inclusion_override']) && $data['tax_inclusion_override'] !== 'inherit' ? $data['tax_inclusion_override'] : null,
                 'track_expiry' => $trackExpiry,
                 'image' => $data['image'] ?? null,
                 'description' => isset($data['description']) && $data['description'] !== '' ? trim((string) $data['description']) : null,

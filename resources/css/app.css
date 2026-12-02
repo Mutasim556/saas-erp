@@ -420,18 +420,22 @@
     color: var(--topbar-foreground) !important;
 }
 
-.erp-topbar button {
+.erp-topbar button,
+.erp-topbar a.erp-topbar-control {
     color: var(--topbar-foreground) !important;
     border-color: var(--topbar-control-border) !important;
     background-color: var(--topbar-control-background) !important;
 }
 
 .erp-topbar button span,
-.erp-topbar button svg {
+.erp-topbar button svg,
+.erp-topbar a.erp-topbar-control span,
+.erp-topbar a.erp-topbar-control svg {
     color: var(--topbar-foreground) !important;
 }
 
-.erp-topbar button:hover {
+.erp-topbar button:hover,
+.erp-topbar a.erp-topbar-control:hover {
     background-color: var(--topbar-control-hover) !important;
     color: var(--topbar-foreground) !important;
 }

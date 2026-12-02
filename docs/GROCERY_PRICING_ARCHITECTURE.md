@@ -1,6 +1,6 @@
-# Grocery Dynamic Purchase-Based Pricing Architecture (Planned — G016)
+# Grocery Dynamic Purchase-Based Pricing Architecture (G016 / G021 / G057)
 
-> **Status:** Planned architecture for future Purchase, Inventory Costing, and Selling Price modules. Not implemented in G016.
+> **Status:** Implemented for G021 (Business Pricing), G022 (Shop Pricing), and G057 (POS Retail, Wholesale & Dynamic Selling Price Management). Cost basis is provided by `InventoryPricingCostProvider` backed by `InventoryValuationBalance`, `InventoryCostLayer`, and posted `PurchaseInvoiceItem` records.
 
 ## 1. Permanent Dynamic Purchase Cost Requirement
 - Purchase prices are transaction-specific and may change for every purchase (different dates, suppliers, quantities, units, discounts, and landed expenses).
