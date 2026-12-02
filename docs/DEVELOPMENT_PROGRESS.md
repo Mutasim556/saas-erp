@@ -541,3 +541,79 @@
 - **Shared Form Components:** `SupplierForm.tsx`, `UnitConversionForm.tsx`, `OpeningStockForm.tsx`, `BatchForm.tsx`, plus existing `ProductForm.tsx`, `CategoryForm.tsx`, `BrandForm.tsx`, `UnitForm.tsx`.
 - **Backend & Safety:** Updated `SupplierController` (`store`, `edit`, `update`) and `SupplierService::updateSupplier` to load primary contacts/addresses, validate all G035 fields, and preserve omitted fields (`array_key_exists`) without null overwrites; added 10 permanent Create/Edit rules to `AGENTS.md`.
 - **Verification:** `CreateEditConsistencyTest` + 10 Grocery feature test suites (`30 passed, 207 assertions`); `npm.cmd run build` succeeded in `7.76s`.
+
+## G046 — Grocery Customer Directory, Optional Walk-in Customer & Personal Data Protection
+- **Status:** Completed
+- **Date:** 2026-12-01
+- **Architecture:** [GROCERY_CUSTOMER_MANAGEMENT_ARCHITECTURE.md](file:///d:/laragon/www/saas-erp/docs/GROCERY_CUSTOMER_MANAGEMENT_ARCHITECTURE.md)
+- **Database:** `2026_12_01_000018_create_grocery_customers_table.php` & `2026_12_01_000019_upgrade_grocery_customers_and_create_related_tables.php` (`grocery_customers`, `grocery_customer_contacts`, `grocery_customer_addresses`, `grocery_customer_documents`, `grocery_customer_audit_logs`).
+- **Backend:** `Customer`, `CustomerContact`, `CustomerAddress`, `CustomerDocument`, `CustomerAuditLog`, `CustomerPolicy`, `CustomerService` (concurrency-safe `CUS-000001` numbering, `PhoneNormalizer`, duplicate-phone warnings, idempotent `ensureWalkInCustomer`, PII masking), `CustomerImportExportService` (XLSX/CSV template, dry-run, create/update, formula-injection protection), `CustomerController`, and `GroceryCustomerDemoSeeder` (`grocery:seed-customer-demo`).
+- **Frontend:** Shared 8/4-column `CustomerForm` with Live Customer Preview, `Customers/{Index,Create,Edit,Show}.tsx` (Table/Card views, sorting, filters, Import/Export dialogs, Contacts/Addresses/Documents/Audit tabs, and G047–G052 placeholders), and enabled `Customer List` & `New Customer` in `navigation.ts`.
+- **Verification:** `CustomerManagementTest`, `CreateEditConsistencyTest`, `SupplierManagementTest` (`10 passed, 107 assertions`); `npm.cmd run build` succeeded in `9.04s`.
+
+## G047 — Dynamic Customer Groups, Classification and Pricing Preferences
+- **Status:** Completed
+- **Date:** 2026-12-01
+- **Architecture:** [GROCERY_CUSTOMER_GROUPS_ARCHITECTURE.md](file:///d:/laragon/www/saas-erp/docs/GROCERY_CUSTOMER_GROUPS_ARCHITECTURE.md)
+- **Database:** `2026_12_01_000020_create_grocery_customer_groups_tables.php` (`grocery_customer_groups`, `grocery_customers.customer_group_id`, `grocery_customer_group_membership_history`).
+- **Backend:** `CustomerGroup`, `CustomerGroupMembershipHistory`, `CustomerGroupPolicy` (registered in `GroceryServiceProvider`), `CustomerGroupService` (concurrency-safe `CGR-000001` numbering, default-group uniqueness, template seeding, bulk assignment, walk-in protection), `CustomerGroupPricingService` (deterministic retail/wholesale + shop override resolution), `CustomerGroupController`, and `GroceryCustomerGroupDemoSeeder`.
+- **Frontend:** Shared `CustomerGroupForm` with Live Group Preview, `CustomerGroups/{Index,Create,Edit,Show}.tsx` (Card/Table views, bulk assignment, read-only Pricing Preview, assignment history), and `Customer Groups` enabled in `navigation.ts`.
+- **Verification:** `CustomerGroupManagementTest` & `CustomerManagementTest` (`7 passed, 72 assertions`); `npm.cmd run build` succeeded in `19.06s`.
+
+## G048 — Customer Opening Balance & Customer Financial Account Foundation
+- **Status:** Completed
+- **Date:** 2026-12-01
+- **Architecture:** [GROCERY_CUSTOMER_OPENING_BALANCE_ARCHITECTURE.md](file:///d:/laragon/www/saas-erp/docs/GROCERY_CUSTOMER_OPENING_BALANCE_ARCHITECTURE.md), [GROCERY_CUSTOMER_ACCOUNT_ARCHITECTURE.md](file:///d:/laragon/www/saas-erp/docs/GROCERY_CUSTOMER_ACCOUNT_ARCHITECTURE.md)
+- **Database:** `2026_12_01_000021_create_grocery_customer_opening_balances_tables.php` (`grocery_customer_opening_balances`, `grocery_customer_account_entries`, `grocery_customer_receivable_obligations`, `grocery_customer_advance_credits`, `grocery_customer_account_projections`).
+- **Backend:** `CustomerOpeningBalance`, `CustomerAccountEntry`, `CustomerReceivableObligation`, `CustomerAdvanceCredit`, `CustomerAccountProjection`, `CustomerOpeningBalancePolicy`, `CustomerAccountService` (`COB-000001` numbering, atomic posting, idempotency, walk-in protection, safe reversal), and `CustomerOpeningBalanceController`.
+- **Frontend:** Shared 8/4-column `CustomerOpeningBalanceForm`, `CustomerOpeningBalances/{Index,Create,Edit,Show}.tsx`, and `Opening Balance` enabled in `navigation.ts`.
+- **Verification:** `CustomerOpeningBalanceTest`, `CustomerGroupManagementTest`, `CustomerManagementTest` (`9 passed, 89 assertions`); `npm.cmd run build` succeeded.
+
+## G049 — Customer Credit Limits, Credit Policies & Credit Validation Engine
+- **Status:** Completed
+- **Date:** 2026-12-01
+- **Architecture:** [GROCERY_CUSTOMER_CREDIT_CONTROL_ARCHITECTURE.md](file:///d:/laragon/www/saas-erp/docs/GROCERY_CUSTOMER_CREDIT_CONTROL_ARCHITECTURE.md)
+- **Database:** `2026_12_01_000022_create_grocery_customer_credit_control_tables.php` (`grocery_business_credit_settings`, `grocery_customer_group_credit_policies`, `grocery_customer_credit_policies`, `grocery_customer_credit_policy_history`).
+- **Backend:** `BusinessCreditSetting`, `CustomerGroupCreditPolicy`, `CustomerCreditPolicy`, `CustomerCreditPolicyHistory`, `CustomerCreditPolicyPolicy`, `CustomerCreditPolicyResolver`, `CustomerCreditValidationService` (`bcmath` scale 6, `Asia/Dhaka` due dates, overdue/grace rules), `CustomerCreditControlService`, and `CustomerCreditController`.
+- **Frontend:** `CustomerCreditLimits/{Index,Edit}.tsx` (utilization bars, policy editor, read-only Credit Check tool, suspension/reinstatement, policy history) and `Credit Limits` enabled in `navigation.ts`.
+- **Verification:** `CustomerCreditControlTest`, `CustomerOpeningBalanceTest`, `CustomerGroupManagementTest`, `CustomerManagementTest` (`10 passed, 102 assertions`); `npm.cmd run build` succeeded.
+
+## G050 — Customer Ledger, Financial History, Due Aging & Reconciliation
+- **Status:** Completed
+- **Date:** 2026-12-01
+- **Architecture:** [GROCERY_CUSTOMER_LEDGER_ARCHITECTURE.md](file:///d:/laragon/www/saas-erp/docs/GROCERY_CUSTOMER_LEDGER_ARCHITECTURE.md)
+- **Backend:** `CustomerLedgerQueryService` (brought-forward balance, deterministic running balances, due aging buckets, `Asia/Dhaka` boundaries), `CustomerAccountReconciliationService` (read-only cross-table verification), and `CustomerLedgerController` (`index`, `export`).
+- **Frontend:** `Customers/Ledger/Index.tsx` (Account Statement, Outstanding Dues, Advances, Due Aging, Reconciliation tabs, A4 print, CSV export) and `Customer Ledger` enabled in `navigation.ts`.
+- **Verification:** `CustomerLedgerTest` + G046–G049 suites (`11 passed, 119 assertions`); `npm.cmd run build` succeeded.
+
+## G049.1 — Customer Credit Limits Interface Completion & Data Visibility Audit
+- **Status:** Completed
+- **Date:** 2026-12-01
+- **Root Cause & Fix:** Verified `saas_erp` had 0 non-walk-in customers and 0 credit policies; fixed `CustomerCreditController::index` to filter before pagination, include all non-walk-in customers (even without policies), and pass `allCustomers`, `businessSettings`, and `recentHistory`.
+- **Frontend & Demo:** Upgraded `CustomerCreditLimits/Index.tsx` with `All Customers`, `Credit Check`, `Business Defaults`, and `Policy History` tabs, `Configure Credit Policy` action, and functional `New Customer` / `Clear Filters` empty states; added `GroceryCustomerCreditDemoSeeder`.
+- **Verification:** `11 passed (119 assertions)`; `npm.cmd run build` succeeded.
+
+## G052 — Customer Statements, Financial Reports & Phase 05 Audit
+- **Status:** Completed (Phase 05: G046–G050, G052 completed; G051 Due Collection pending)
+- **Date:** 2026-12-01
+- **Architecture:** [GROCERY_CUSTOMER_STATEMENTS_ARCHITECTURE.md](file:///d:/laragon/www/saas-erp/docs/GROCERY_CUSTOMER_STATEMENTS_ARCHITECTURE.md), [PHASE_05_COMPLETION.md](file:///d:/laragon/www/saas-erp/docs/PHASE_05_COMPLETION.md), [GROCERY_CUSTOMER_MODULE_COMPLETION_AUDIT.md](file:///d:/laragon/www/saas-erp/docs/GROCERY_CUSTOMER_MODULE_COMPLETION_AUDIT.md)
+- **Backend:** `CustomerStatementService` & `CustomerStatementController` (`index`, `export` CSV/XLSX).
+- **Frontend:** `Customers/Statements/Index.tsx` and `Customer Statements` enabled in `navigation.ts`.
+- **Verification:** `CustomerStatementTest` + G046–G050 suites (`12 passed, 134 assertions`); `npm.cmd run build` succeeded.
+
+## G053 — Professional Grocery POS Interface & Sales Workspace Foundation
+- **Status:** Completed
+- **Date:** 2026-12-01
+- **Architecture:** [GROCERY_POS_INTERFACE_ARCHITECTURE.md](file:///d:/laragon/www/saas-erp/docs/GROCERY_POS_INTERFACE_ARCHITECTURE.md)
+- **Backend:** `PosWorkspaceService` (selling warehouse resolution, active variant catalog, `StockBalance` availability, `CustomerGroupPricingService` read-only pricing) and `PosController` (`index`, `catalog`).
+- **Frontend:** Dedicated 60/40 `Pos/Index.tsx` workspace (header, search/barcode bar, category pills, product cards, customer selector, non-posting draft cart, mobile drawer, theme toggle, keyboard shortcuts) and `Point of Sale` enabled in `navigation.ts`.
+- **Verification:** `PosWorkspaceTest` (`1 passed, 18 assertions`); `npm.cmd run build` succeeded in `11.05s`.
+
+## G051.1 — Customer Due Collection, Advance Receipts & Applications
+- **Status:** Completed (Phase 05: 7/7 tasks G046–G052 completed)
+- **Date:** 2026-12-01
+- **Architecture:** [GROCERY_CUSTOMER_DUE_COLLECTION_ARCHITECTURE.md](file:///d:/laragon/www/saas-erp/docs/GROCERY_CUSTOMER_DUE_COLLECTION_ARCHITECTURE.md)
+- **Database:** `2026_12_01_000023_create_grocery_customer_collections_tables.php` (`grocery_customer_collections`, `grocery_customer_collection_tenders`, `grocery_customer_collection_allocations`).
+- **Backend:** `CustomerCollection`, `CustomerCollectionTender`, `CustomerCollectionAllocation`, `CustomerCollectionPolicy`, `CustomerCollectionService` (`CDC-000001` numbering, atomic tender inflows, oldest-first/manual obligation settlement, advance application without cash movement, excess-to-advance, idempotency), and `CustomerCollectionController`.
+- **Frontend:** `CustomerCollections/{Index,Create,Show}.tsx` and `Due Collection` enabled in `navigation.ts` (removed `Soon`).
+- **Verification:** `CustomerCollectionTest` + all Phase 05 suites (`13 passed, 141 assertions`); `npm.cmd run build` succeeded in `13.72s`.

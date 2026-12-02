@@ -20,7 +20,11 @@ import { type NavItem as CoreNavItem } from '@/types';
 import { type ModuleShellConfig, type NavGroup, type NavItem } from '@/types/navigation';
 import { Link, usePage } from '@inertiajs/react';
 import { ChevronRight, LayoutGrid } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import AppLogo from './app-logo';
+
+const SIDEBAR_SCROLL_KEY = 'erp_sidebar_scroll_top';
+let lastSidebarScrollTop: number | null = null;
 
 const coreNavItems: CoreNavItem[] = [
     {
@@ -145,6 +149,80 @@ export function AppSidebar({ moduleConfig }: { moduleConfig?: ModuleShellConfig 
     const page = usePage();
     const ModuleIcon = moduleConfig?.icon;
     const currentPath = normalizePath(page.url);
+    const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+    const lastRevealedPathRef = useRef<string | null>(null);
+
+    const readSavedScroll = useCallback((): number => {
+        if (lastSidebarScrollTop !== null) {
+            return lastSidebarScrollTop;
+        }
+        try {
+            const raw = sessionStorage.getItem(SIDEBAR_SCROLL_KEY);
+            const parsed = raw !== null ? Number(raw) : 0;
+            return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+        } catch {
+            return 0;
+        }
+    }, []);
+
+    const saveScroll = useCallback((top: number) => {
+        lastSidebarScrollTop = top;
+        try {
+            sessionStorage.setItem(SIDEBAR_SCROLL_KEY, String(Math.round(top)));
+        } catch {
+            // Ignore storage errors
+        }
+    }, []);
+
+    const handleSidebarScroll = useCallback(
+        (e: React.UIEvent<HTMLDivElement>) => {
+            saveScroll(e.currentTarget.scrollTop);
+        },
+        [saveScroll],
+    );
+
+    useLayoutEffect(() => {
+        const container = scrollContainerRef.current;
+        if (!container) return;
+        const saved = readSavedScroll();
+        if (saved > 0) {
+            container.scrollTop = saved;
+        }
+    }, [readSavedScroll]);
+
+    useEffect(() => {
+        if (lastRevealedPathRef.current === currentPath) {
+            return;
+        }
+        lastRevealedPathRef.current = currentPath;
+
+        const container = scrollContainerRef.current;
+        if (!container) return;
+
+        const frame = requestAnimationFrame(() => {
+            const activeEl =
+                (container.querySelector('[data-sidebar="menu-sub-button"][data-active="true"]') as HTMLElement | null) ||
+                (container.querySelector('[data-sidebar="menu-button"][data-active="true"]') as HTMLElement | null);
+
+            if (!activeEl) return;
+
+            const cRect = container.getBoundingClientRect();
+            const eRect = activeEl.getBoundingClientRect();
+            const padding = 8;
+
+            if (eRect.top < cRect.top + padding) {
+                const delta = eRect.top - (cRect.top + padding);
+                container.scrollTop = Math.max(0, container.scrollTop + delta);
+                saveScroll(container.scrollTop);
+            } else if (eRect.bottom > cRect.bottom - padding) {
+                const delta = eRect.bottom - (cRect.bottom - padding);
+                container.scrollTop = container.scrollTop + delta;
+                saveScroll(container.scrollTop);
+            }
+        });
+
+        return () => cancelAnimationFrame(frame);
+    }, [currentPath, saveScroll]);
 
     let globalBestHref: string | null = null;
     let globalActiveGroupKey: string | null = null;
@@ -167,7 +245,7 @@ export function AppSidebar({ moduleConfig }: { moduleConfig?: ModuleShellConfig 
 
     return (
         <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
+            <SidebarHeader className="shrink-0">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
@@ -194,7 +272,11 @@ export function AppSidebar({ moduleConfig }: { moduleConfig?: ModuleShellConfig 
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent>
+            <SidebarContent
+                ref={scrollContainerRef}
+                onScroll={handleSidebarScroll}
+                className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
+            >
                 {moduleConfig ? (
                     moduleConfig.navSections.map((section) => (
                         <SidebarGroup key={section.label}>
@@ -224,7 +306,7 @@ export function AppSidebar({ moduleConfig }: { moduleConfig?: ModuleShellConfig 
                 )}
             </SidebarContent>
 
-            <SidebarFooter>
+            <SidebarFooter className="shrink-0">
                 <NavUser />
             </SidebarFooter>
         </Sidebar>
