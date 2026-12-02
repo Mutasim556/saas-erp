@@ -30,6 +30,7 @@ use Modules\Grocery\Http\Controllers\SalesInvoiceController;
 use Modules\Grocery\Http\Controllers\SalesPaymentController;
 use Modules\Grocery\Http\Controllers\DocumentPrintController;
 use Modules\Grocery\Http\Controllers\HeldSaleController;
+use Modules\Grocery\Http\Controllers\StockTransferController;
 use Modules\Grocery\Http\Controllers\SalesReturnController;
 use Modules\Grocery\Http\Controllers\PurchaseInvoiceController;
 use Modules\Grocery\Http\Controllers\ShopPricingController;
@@ -278,12 +279,14 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
     Route::middleware(['business.context.verify'])->prefix('grocery/stock-ledger')->name('grocery.stock-ledger.')->group(function () {
         Route::get('/', [StockLedgerController::class, 'index'])->name('index');
         Route::get('/export', [StockLedgerController::class, 'export'])->name('export');
+        Route::get('/pdf', [StockLedgerController::class, 'pdf'])->name('pdf');
     });
 
     Route::middleware(['business.context.verify'])->prefix('grocery/valuation')->name('grocery.valuation.')->group(function () {
         Route::get('/', [ValuationController::class, 'index'])->name('index');
         Route::post('/settings', [ValuationController::class, 'updateSettings'])->name('settings.update');
         Route::get('/export', [ValuationController::class, 'export'])->name('export');
+        Route::get('/pdf', [ValuationController::class, 'pdf'])->name('pdf');
     });
 
     Route::middleware(['business.context.verify'])->prefix('grocery/stock-safety')->name('grocery.stock-safety.')->group(function () {
@@ -453,6 +456,21 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
         Route::get('/{salesReturn}', [SalesReturnController::class, 'show'])->name('show');
     });
 
+    Route::middleware(['business.context.verify'])->prefix('grocery/stock-transfers')->name('grocery.stock-transfers.')->group(function () {
+        Route::get('/', [StockTransferController::class, 'index'])->name('index');
+        Route::get('/create', [StockTransferController::class, 'create'])->name('create');
+        Route::post('/', [StockTransferController::class, 'store'])->name('store');
+        Route::get('/lookup-stock', [StockTransferController::class, 'lookupStock'])->name('lookup-stock');
+        Route::get('/{stockTransfer}', [StockTransferController::class, 'show'])->name('show');
+        Route::get('/{stockTransfer}/edit', [StockTransferController::class, 'edit'])->name('edit');
+        Route::put('/{stockTransfer}', [StockTransferController::class, 'update'])->name('update');
+        Route::post('/{stockTransfer}/submit', [StockTransferController::class, 'submit'])->name('submit');
+        Route::post('/{stockTransfer}/approve', [StockTransferController::class, 'approve'])->name('approve');
+        Route::post('/{stockTransfer}/reject', [StockTransferController::class, 'reject'])->name('reject');
+        Route::post('/{stockTransfer}/cancel', [StockTransferController::class, 'cancel'])->name('cancel');
+        Route::get('/{stockTransfer}/pdf', [StockTransferController::class, 'pdf'])->name('pdf');
+    });
+
     Route::middleware(['business.context.verify'])->prefix('grocery/held-sales')->name('grocery.held-sales.')->group(function () {
         Route::get('/', [HeldSaleController::class, 'manage'])->name('index');
     });
@@ -461,12 +479,15 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
         Route::get('/', [HeldSaleController::class, 'index'])->name('index');
         Route::post('/', [HeldSaleController::class, 'store'])->name('store');
         Route::get('/{heldSale}', [HeldSaleController::class, 'show'])->name('show');
+        Route::get('/{heldSale}/printable', [HeldSaleController::class, 'printable'])->name('printable');
         Route::patch('/{heldSale}/notes', [HeldSaleController::class, 'updateNotes'])->name('notes');
         Route::post('/{heldSale}/resume', [HeldSaleController::class, 'resume'])->name('resume');
         Route::post('/{heldSale}/complete', [HeldSaleController::class, 'complete'])->name('complete');
         Route::post('/{heldSale}/cancel', [HeldSaleController::class, 'cancel'])->name('cancel');
         Route::post('/{heldSale}/recover', [HeldSaleController::class, 'recover'])->name('recover');
-        Route::delete('/{heldSale}', [HeldSaleController::class, 'cancel'])->name('destroy');
+        Route::post('/bulk-delete', [HeldSaleController::class, 'bulkDestroy'])->name('bulk-destroy');
+        Route::post('/{id}/restore', [HeldSaleController::class, 'restore'])->name('restore');
+        Route::delete('/{heldSale}', [HeldSaleController::class, 'destroy'])->name('destroy');
     });
 
     Route::middleware(['business.context.verify'])->prefix('grocery/printing')->name('grocery.printing.')->group(function () {
@@ -483,5 +504,42 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
         Route::post('/', [DocumentPrintController::class, 'updateSettings'])->name('update');
         Route::post('/profiles', [DocumentPrintController::class, 'storeProfile'])->name('profiles.store');
         Route::delete('/profiles/{profile}', [DocumentPrintController::class, 'deleteProfile'])->name('profiles.destroy');
+    });
+
+    Route::middleware(['business.context.verify'])->group(function () {
+        Route::get('grocery/in-transit-stock', [\Modules\Grocery\Http\Controllers\InTransitInventoryController::class, 'index'])->name('grocery.in-transit.index');
+        Route::post('grocery/stock-transfers/{stockTransfer}/dispatch', [\Modules\Grocery\Http\Controllers\InTransitInventoryController::class, 'dispatchStore'])->name('grocery.stock-transfers.dispatch');
+        Route::post('grocery/stock-transfer-dispatches/{dispatch}/receive', [\Modules\Grocery\Http\Controllers\InTransitInventoryController::class, 'receiveStore'])->name('grocery.stock-transfers.receive');
+        Route::post('grocery/stock-transfer-discrepancies/{discrepancy}/resolve', [\Modules\Grocery\Http\Controllers\InTransitInventoryController::class, 'resolveDiscrepancy'])->name('grocery.stock-transfers.discrepancies.resolve');
+        Route::post('grocery/in-transit-custodies/{custody}/return', [\Modules\Grocery\Http\Controllers\InTransitInventoryController::class, 'returnToSource'])->name('grocery.in-transit.return');
+        Route::get('grocery/stock-transfer-dispatches/{dispatch}/pdf', [\Modules\Grocery\Http\Controllers\InTransitInventoryController::class, 'dispatchPdf'])->name('grocery.stock-transfers.dispatch.pdf');
+        Route::get('grocery/stock-transfer-receipts/{receipt}/pdf', [\Modules\Grocery\Http\Controllers\InTransitInventoryController::class, 'receiptPdf'])->name('grocery.stock-transfers.receipt.pdf');
+
+        Route::prefix('grocery/stock-adjustments')->name('grocery.stock-adjustments.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\StockAdjustmentController::class, 'index'])->name('index');
+            Route::get('/create', [\Modules\Grocery\Http\Controllers\StockAdjustmentController::class, 'create'])->name('create');
+            Route::post('/', [\Modules\Grocery\Http\Controllers\StockAdjustmentController::class, 'store'])->name('store');
+            Route::get('/{stockAdjustment}/edit', [\Modules\Grocery\Http\Controllers\StockAdjustmentController::class, 'edit'])->name('edit');
+            Route::put('/{stockAdjustment}', [\Modules\Grocery\Http\Controllers\StockAdjustmentController::class, 'update'])->name('update');
+            Route::post('/{stockAdjustment}/submit', [\Modules\Grocery\Http\Controllers\StockAdjustmentController::class, 'submit'])->name('submit');
+            Route::post('/{stockAdjustment}/approve', [\Modules\Grocery\Http\Controllers\StockAdjustmentController::class, 'approve'])->name('approve');
+            Route::post('/{stockAdjustment}/reject', [\Modules\Grocery\Http\Controllers\StockAdjustmentController::class, 'reject'])->name('reject');
+            Route::post('/{stockAdjustment}/post', [\Modules\Grocery\Http\Controllers\StockAdjustmentController::class, 'post'])->name('post');
+            Route::post('/{stockAdjustment}/reverse', [\Modules\Grocery\Http\Controllers\StockAdjustmentController::class, 'reverse'])->name('reverse');
+            Route::get('/{stockAdjustment}/pdf', [\Modules\Grocery\Http\Controllers\StockAdjustmentController::class, 'pdf'])->name('pdf');
+        });
+
+        Route::prefix('grocery/stock-counts')->name('grocery.stock-counts.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\StockCountController::class, 'index'])->name('index');
+            Route::get('/create', [\Modules\Grocery\Http\Controllers\StockCountController::class, 'create'])->name('create');
+            Route::post('/', [\Modules\Grocery\Http\Controllers\StockCountController::class, 'store'])->name('store');
+            Route::get('/{stockCount}', [\Modules\Grocery\Http\Controllers\StockCountController::class, 'show'])->name('show');
+            Route::post('/{stockCount}/start', [\Modules\Grocery\Http\Controllers\StockCountController::class, 'start'])->name('start');
+            Route::post('/{stockCount}/record', [\Modules\Grocery\Http\Controllers\StockCountController::class, 'recordCount'])->name('record');
+            Route::post('/{stockCount}/recount', [\Modules\Grocery\Http\Controllers\StockCountController::class, 'requestRecount'])->name('recount');
+            Route::post('/{stockCount}/approve-adjustment', [\Modules\Grocery\Http\Controllers\StockCountController::class, 'approveAndGenerateAdjustment'])->name('approve-adjustment');
+            Route::post('/{stockCount}/complete', [\Modules\Grocery\Http\Controllers\StockCountController::class, 'complete'])->name('complete');
+            Route::get('/{stockCount}/pdf', [\Modules\Grocery\Http\Controllers\StockCountController::class, 'pdf'])->name('pdf');
+        });
     });
 });

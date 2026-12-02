@@ -46,14 +46,19 @@ class CurrentStockController extends Controller
         ]);
     }
 
-    public function show(Request $request, ProductVariant $variant): Response
+    public function show(Request $request, ProductVariant $variant): Response|\Illuminate\Http\JsonResponse
     {
         Gate::authorize('viewAny', Product::class);
 
         $businessId = $this->businessContext->resolve($request)->id;
         abort_unless((int) $variant->business_id === $businessId, 404);
 
-        return Inertia::render('Grocery::CurrentStock/Show', $this->queryService->detail($businessId, $variant));
+        $detail = $this->queryService->detail($businessId, $variant);
+        if ($request->wantsJson() && ! $request->header('X-Inertia')) {
+            return response()->json($detail);
+        }
+
+        return Inertia::render('Grocery::CurrentStock/Show', $detail);
     }
 
     public function export(Request $request): StreamedResponse

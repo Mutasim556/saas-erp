@@ -1,7 +1,10 @@
 import { Head, Link, router } from '@inertiajs/react';
+import axios from 'axios';
 import { type ColumnDef } from '@tanstack/react-table';
-import { CheckCircle2, Clock, Eye, PauseCircle, Play, Plus, ShieldAlert, UserCheck, Wallet } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { CheckCircle2, Clock, Eye, PauseCircle, Play, Plus, Printer, RotateCcw, ShieldAlert, Trash2, UserCheck, Wallet } from 'lucide-react';
+import { lazy, Suspense, useMemo, useState } from 'react';
+
+const HeldSalePreviewDialog = lazy(() => import('../../components/pos/HeldSalePreviewDialog'));
 import { DataTable } from '@/components/data-table/DataTable';
 import { MetricCard, MetricCardGrid } from '@/components/MetricCard';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { formatBdt } from '../../components/pos/PosTypes';
 import { HeldSaleDetailsDialog } from '../../components/sales/HeldSaleDetailsDialog';
+import { HeldSaleDeleteDialog } from '../../components/pos/HeldSaleDeleteDialog';
 
 interface HeldSaleRow {
     id: number;
@@ -70,6 +74,39 @@ export default function HeldSalesIndex({ heldSales, kpis, filters, shops }: Prop
     const [shopId, setShopId] = useState(filters.shop_id ?? 'all');
     const [activeId, setActiveId] = useState<number | null>(null);
     const [detailsId, setDetailsId] = useState<number | null>(null);
+    const [previewId, setPreviewId] = useState<number | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
+    const [restoringId, setRestoringId] = useState<number | null>(null);
+    const [resumingId, setResumingId] = useState<number | null>(null);
+    const [resumeError, setResumeError] = useState<string | null>(null);
+
+    const handleRestoreFromTrash = async (id: number) => {
+        if (restoringId !== null) return;
+        setActiveId(id);
+        setRestoringId(id);
+        try {
+            await axios.post(`/grocery/pos/held-sales/${id}/restore`);
+            router.reload({ only: ['heldSales', 'kpis'], preserveScroll: true });
+        } catch (err: any) {
+            setResumeError(err?.response?.data?.message || 'Unable to restore held sale.');
+        } finally {
+            setRestoringId(null);
+        }
+    };
+
+    const handleResumeFromList = async (id: number) => {
+        if (resumingId !== null) return;
+        setActiveId(id);
+        setResumingId(id);
+        setResumeError(null);
+        try {
+            await axios.post(`/grocery/pos/held-sales/${id}/resume`);
+            router.visit(`/grocery/pos?held_sale_id=${id}`);
+        } catch (err: any) {
+            setResumeError(err?.response?.data?.message || err?.message || 'Unable to resume held sale.');
+            setResumingId(null);
+        }
+    };
 
     const applyFilters = (overrides: Record<string, any> = {}) => {
         router.get(
@@ -152,16 +189,60 @@ export default function HeldSalesIndex({ heldSales, kpis, filters, shops }: Prop
                             variant="outline"
                             onClick={() => {
                                 setActiveId(row.original.id);
+                                setPreviewId(row.original.id);
+                            }}
+                        >
+                            <Printer className="mr-1 h-3.5 w-3.5" /> Preview
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                                setActiveId(row.original.id);
                                 setDetailsId(row.original.id);
                             }}
                         >
                             <Eye className="mr-1 h-3.5 w-3.5" /> Details
                         </Button>
-                        {['held', 'in_progress'].includes(row.original.status) && (
-                            <Button type="button" size="sm" asChild className="bg-emerald-600 text-white hover:bg-emerald-700">
-                                <a href={`/grocery/pos?held_sale_id=${row.original.id}`}>
-                                    <Play className="mr-1 h-3.5 w-3.5" /> Resume
-                                </a>
+                        {tab !== 'trash' && ['held', 'in_progress'].includes(row.original.status) && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                disabled={resumingId !== null}
+                                onClick={() => void handleResumeFromList(row.original.id)}
+                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            >
+                                <Play className="mr-1 h-3.5 w-3.5" />
+                                {resumingId === row.original.id ? 'Resuming...' : row.original.status === 'in_progress' ? 'Continue' : 'Resume'}
+                            </Button>
+                        )}
+                        {tab !== 'trash' && row.original.status !== 'completed' && (
+                            <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                title="Delete Held Sale"
+                                aria-label={`Delete ${row.original.hold_number}`}
+                                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                onClick={() => {
+                                    setActiveId(row.original.id);
+                                    setDeleteTarget(row.original);
+                                }}
+                            >
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                        )}
+                        {tab === 'trash' && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={restoringId !== null}
+                                onClick={() => void handleRestoreFromTrash(row.original.id)}
+                            >
+                                <RotateCcw className="mr-1 h-3.5 w-3.5" />
+                                {restoringId === row.original.id ? 'Restoring...' : 'Restore'}
                             </Button>
                         )}
                     </div>
@@ -195,13 +276,13 @@ export default function HeldSalesIndex({ heldSales, kpis, filters, shops }: Prop
                     </Button>
                 </div>
 
-                <MetricCardGrid className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-                    <MetricCard label="Active Held Sales" value={String(kpis.active_held)} icon={PauseCircle} variant="amber" />
-                    <MetricCard label="Total Held Draft Value" value={formatBdt(kpis.total_held_value)} icon={Wallet} variant="indigo" />
-                    <MetricCard label="My Held Sales" value={String(kpis.my_held_sales)} icon={UserCheck} variant="blue" />
-                    <MetricCard label="Resumed Today" value={String(kpis.resumed_today)} icon={Clock} variant="teal" />
-                    <MetricCard label="Completed Today" value={String(kpis.completed_today)} icon={CheckCircle2} variant="emerald" />
-                    <MetricCard label="Expired Sales" value={String(kpis.expired_sales)} icon={ShieldAlert} variant="rose" />
+                <MetricCardGrid columns={6}>
+                    <MetricCard index={0} title="Active Held Sales" value={String(kpis.active_held)} subtitle="Held & in progress" icon={PauseCircle} color="violet" active={tab === 'held'} onClick={() => navigateWith({ tab: tab === 'held' ? 'all' : 'held', page: 1 })} />
+                    <MetricCard index={1} title="Total Held Value" value={formatBdt(kpis.total_held_value)} subtitle="Estimated draft total" icon={Wallet} color="blue" />
+                    <MetricCard index={2} title="My Held Sales" value={String(kpis.my_held_sales)} subtitle="Held by me" icon={UserCheck} color="teal" active={tab === 'my'} onClick={() => navigateWith({ tab: tab === 'my' ? 'all' : 'my', page: 1 })} />
+                    <MetricCard index={3} title="Resumed Today" value={String(kpis.resumed_today)} subtitle="Claimed today" icon={Clock} color="amber" active={tab === 'in_progress'} onClick={() => navigateWith({ tab: tab === 'in_progress' ? 'all' : 'in_progress', page: 1 })} />
+                    <MetricCard index={4} title="Completed Today" value={String(kpis.completed_today)} subtitle="Checked out today" icon={CheckCircle2} color="emerald" active={tab === 'completed'} onClick={() => navigateWith({ tab: tab === 'completed' ? 'all' : 'completed', page: 1 })} />
+                    <MetricCard index={5} title="Expired Sales" value={String(kpis.expired_sales)} subtitle="Past expiry" icon={ShieldAlert} color="rose" active={tab === 'expired'} onClick={() => navigateWith({ tab: tab === 'expired' ? 'all' : 'expired', page: 1 })} />
                 </MetricCardGrid>
 
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -275,6 +356,25 @@ export default function HeldSalesIndex({ heldSales, kpis, filters, shops }: Prop
                 }}
                 heldSaleId={detailsId}
                 onMutated={() => applyFilters({ page: heldSales.current_page })}
+            />
+
+            <Suspense fallback={null}>
+                <HeldSalePreviewDialog
+                    open={previewId !== null}
+                    onOpenChange={(v) => {
+                        if (!v) setPreviewId(null);
+                    }}
+                    heldSaleId={previewId}
+                />
+            </Suspense>
+
+            <HeldSaleDeleteDialog
+                open={deleteTarget !== null}
+                onOpenChange={(v) => {
+                    if (!v) setDeleteTarget(null);
+                }}
+                heldSale={deleteTarget}
+                onDeleted={() => router.reload({ only: ['heldSales', 'kpis'], preserveScroll: true })}
             />
         </AppLayout>
     );

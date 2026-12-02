@@ -1,0 +1,24 @@
+{
+  "audit_date": "2026-12-02T21:51:00+06:00",
+  "total_tasks": 125,
+  "summary": {
+    "verified_complete": 70,
+    "implemented_not_verified": 0,
+    "partially_implemented": 0,
+    "failed_verification": 0,
+    "blocked": 0,
+    "not_started": 55,
+    "verified_completion_pct": 56.0
+  },
+  "phases": [
+    { "phase": "Phase 01", "range": "G001-G010", "total": 10, "verified": 10, "status": "complete" },
+    { "phase": "Phase 02", "range": "G011-G022", "total": 12, "verified": 12, "status": "complete" },
+    { "phase": "Phase 03", "range": "G023-G034", "total": 12, "verified": 12, "status": "complete" },
+    { "phase": "Phase 04", "range": "G035-G045", "total": 11, "verified": 11, "status": "complete" },
+    { "phase": "Phase 05", "range": "G046-G052", "total": 7, "verified": 7, "status": "complete" },
+    { "phase": "Phase 06", "range": "G053-G066", "total": 14, "verified": 14, "status": "complete" },
+    { "phase": "Phase 07", "range": "G067-G078", "total": 12, "verified": 4, "not_started": 8, "status": "in_progress" },
+    { "phase": "Phase 08-11", "range": "G079-G125", "total": 47, "verified": 0, "not_started": 47, "status": "not_started" }
+  ],
+  "critical_blockers": []
+}
