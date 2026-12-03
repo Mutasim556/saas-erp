@@ -277,5 +277,15 @@
     "G071": "Partially Implemented",
     "next": "G071 source-linked acceptance correction",
     "evidence": "G064_2_COSTING_REGRESSION_REPORT.md and G071_ACCEPTANCE_VERIFICATION.md"
+  },
+  "cash_sessions_checkpoint": {
+    "task": "G080",
+    "status": "Partially Implemented",
+    "prerequisite": "G079 cashier assignment",
+    "acceptance_remaining": [
+      "remaining drawer cash sources and reversals",
+      "isolated MariaDB concurrency"
+    ],
+    "evidence": "G080_VERIFICATION_REPORT.md"
   }
 }

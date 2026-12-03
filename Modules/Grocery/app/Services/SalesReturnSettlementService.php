@@ -290,6 +290,7 @@ class SalesReturnSettlementService
                 $refundRow->update(['financial_account_transaction_id' => $fat->id]);
 
                 if ($isCash) {
+                    app(CashRegisterService::class)->attributePostedCash($fat, $salesReturn->shop_id, 'refund');
                     $cashRefundTotal = bcadd($cashRefundTotal, $amt, 2);
                 } else {
                     $electronicRefundTotal = bcadd($electronicRefundTotal, $amt, 2);

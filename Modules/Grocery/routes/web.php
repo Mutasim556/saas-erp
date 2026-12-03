@@ -36,6 +36,7 @@ use Modules\Grocery\Http\Controllers\StockTransferController;
 use Modules\Grocery\Http\Controllers\WastageController;
 use Modules\Grocery\Http\Controllers\RepackingController;
 use Modules\Grocery\Http\Controllers\BarcodeLabelController;
+use Modules\Grocery\Http\Controllers\CashRegisterController;
 use Modules\Grocery\Http\Controllers\ExpenseController;
 use Modules\Grocery\Http\Controllers\ReorderController;
 use Modules\Grocery\Http\Controllers\SalesReturnController;
@@ -558,9 +559,17 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
         Route::get('/reports', [ReorderController::class, 'reports'])->name('reports');
     });
 
-    // Expenses (G077)
+    // Expenses (G077 & G078)
     Route::prefix('grocery/expenses')->name('grocery.expenses.')->group(function () {
         Route::get('/', [ExpenseController::class, 'index'])->name('index');
+        Route::get('/daily-register', [ExpenseController::class, 'dailyRegister'])->name('daily-register');
+        Route::get('/daily-statement', [ExpenseController::class, 'dailyStatement'])->name('daily-statement');
+        Route::get('/reconciliation', [ExpenseController::class, 'reconciliation'])->name('reconciliation');
+        Route::get('/templates', [ExpenseController::class, 'templates'])->name('templates');
+        Route::post('/templates', [ExpenseController::class, 'storeTemplate'])->name('templates.store');
+        Route::put('/templates/{id}', [ExpenseController::class, 'updateTemplate'])->name('templates.update');
+        Route::post('/templates/{id}/toggle-status', [ExpenseController::class, 'toggleTemplateStatus'])->name('templates.toggle');
+        Route::delete('/templates/{id}', [ExpenseController::class, 'destroyTemplate'])->name('templates.destroy');
         Route::get('/create', [ExpenseController::class, 'create'])->name('create');
         Route::post('/', [ExpenseController::class, 'store'])->name('store');
         Route::get('/categories', [ExpenseController::class, 'categories'])->name('categories');
@@ -573,6 +582,22 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
         Route::post('/{id}/post', [ExpenseController::class, 'post'])->name('post');
         Route::post('/{id}/pay', [ExpenseController::class, 'pay'])->name('pay');
         Route::post('/{id}/reverse', [ExpenseController::class, 'reverse'])->name('reverse');
+    });
+
+    // Cash Registers (G079)
+    Route::prefix('grocery/cash-registers')->name('grocery.cash-registers.')->group(function () {
+        Route::get('/', [CashRegisterController::class, 'index'])->name('index');
+        Route::get('/registers', [CashRegisterController::class, 'registers'])->name('registers');
+        Route::post('/registers', [CashRegisterController::class, 'storeRegister'])->name('registers.store');
+        Route::put('/registers/{id}', [CashRegisterController::class, 'updateRegister'])->name('registers.update');
+        Route::get('/history', [CashRegisterController::class, 'history'])->name('history');
+        Route::get('/movements', [CashRegisterController::class, 'movements'])->name('movements');
+        Route::post('/shifts/open', [CashRegisterController::class, 'openShift'])->name('shifts.open');
+        Route::post('/shifts/{id}/cash-in', [CashRegisterController::class, 'cashIn'])->name('shifts.cash-in');
+        Route::post('/shifts/{id}/cash-out', [CashRegisterController::class, 'cashOut'])->name('shifts.cash-out');
+        Route::post('/shifts/{id}/count', [CashRegisterController::class, 'countCash'])->name('shifts.count');
+        Route::post('/shifts/{id}/approve-variance', [CashRegisterController::class, 'approveVariance'])->name('shifts.approve-variance');
+        Route::post('/shifts/{id}/close', [CashRegisterController::class, 'closeShift'])->name('shifts.close');
     });
 
     Route::middleware(['business.context.verify'])->prefix('grocery/held-sales')->name('grocery.held-sales.')->group(function () {
