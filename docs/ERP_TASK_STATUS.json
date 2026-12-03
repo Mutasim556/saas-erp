@@ -1,24 +1,291 @@
 {
-  "audit_date": "2026-12-02T21:51:00+06:00",
+  "audit_date": "2026-12-03",
   "total_tasks": 125,
   "summary": {
-    "verified_complete": 70,
-    "implemented_not_verified": 0,
-    "partially_implemented": 0,
+    "verified_complete": 65,
+    "implemented_not_verified": 9,
+    "partially_implemented": 26,
     "failed_verification": 0,
     "blocked": 0,
-    "not_started": 55,
-    "verified_completion_pct": 56.0
+    "not_started": 25,
+    "verified_completion_pct": 52.0
   },
   "phases": [
-    { "phase": "Phase 01", "range": "G001-G010", "total": 10, "verified": 10, "status": "complete" },
-    { "phase": "Phase 02", "range": "G011-G022", "total": 12, "verified": 12, "status": "complete" },
-    { "phase": "Phase 03", "range": "G023-G034", "total": 12, "verified": 12, "status": "complete" },
-    { "phase": "Phase 04", "range": "G035-G045", "total": 11, "verified": 11, "status": "complete" },
-    { "phase": "Phase 05", "range": "G046-G052", "total": 7, "verified": 7, "status": "complete" },
-    { "phase": "Phase 06", "range": "G053-G066", "total": 14, "verified": 14, "status": "complete" },
-    { "phase": "Phase 07", "range": "G067-G078", "total": 12, "verified": 4, "not_started": 8, "status": "in_progress" },
-    { "phase": "Phase 08-11", "range": "G079-G125", "total": 47, "verified": 0, "not_started": 47, "status": "not_started" }
+    {
+      "phase": "01",
+      "range": "G001-G010",
+      "total": 10,
+      "verified": 9,
+      "classification_counts": [
+        {
+          "status": "Implemented but Not Verified",
+          "count": 1
+        },
+        {
+          "status": "Verified Complete",
+          "count": 9
+        }
+      ]
+    },
+    {
+      "phase": "02",
+      "range": "G011-G023",
+      "total": 13,
+      "verified": 13,
+      "classification_counts": [
+        {
+          "status": "Verified Complete",
+          "count": 13
+        }
+      ]
+    },
+    {
+      "phase": "03",
+      "range": "G024-G034",
+      "total": 11,
+      "verified": 10,
+      "classification_counts": [
+        {
+          "status": "Implemented but Not Verified",
+          "count": 1
+        },
+        {
+          "status": "Verified Complete",
+          "count": 10
+        }
+      ]
+    },
+    {
+      "phase": "04",
+      "range": "G035-G045",
+      "total": 11,
+      "verified": 11,
+      "classification_counts": [
+        {
+          "status": "Verified Complete",
+          "count": 11
+        }
+      ]
+    },
+    {
+      "phase": "05",
+      "range": "G046-G052",
+      "total": 7,
+      "verified": 6,
+      "classification_counts": [
+        {
+          "status": "Implemented but Not Verified",
+          "count": 1
+        },
+        {
+          "status": "Verified Complete",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "phase": "06",
+      "range": "G053-G066",
+      "total": 14,
+      "verified": 12,
+      "classification_counts": [
+        {
+          "status": "Implemented but Not Verified",
+          "count": 1
+        },
+        {
+          "status": "Partially Implemented",
+          "count": 1
+        },
+        {
+          "status": "Verified Complete",
+          "count": 12
+        }
+      ]
+    },
+    {
+      "phase": "07",
+      "range": "G067-G076",
+      "total": 10,
+      "verified": 4,
+      "classification_counts": [
+        {
+          "status": "Implemented but Not Verified",
+          "count": 5
+        },
+        {
+          "status": "Partially Implemented",
+          "count": 1
+        },
+        {
+          "status": "Verified Complete",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "phase": "08",
+      "range": "G077-G086",
+      "total": 10,
+      "verified": 0,
+      "classification_counts": [
+        {
+          "status": "Not Started",
+          "count": 2
+        },
+        {
+          "status": "Partially Implemented",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "phase": "09",
+      "range": "G087-G097",
+      "total": 11,
+      "verified": 0,
+      "classification_counts": [
+        {
+          "status": "Not Started",
+          "count": 4
+        },
+        {
+          "status": "Partially Implemented",
+          "count": 7
+        }
+      ]
+    },
+    {
+      "phase": "10",
+      "range": "G098-G107",
+      "total": 10,
+      "verified": 0,
+      "classification_counts": [
+        {
+          "status": "Not Started",
+          "count": 2
+        },
+        {
+          "status": "Partially Implemented",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "phase": "11",
+      "range": "G108-G120",
+      "total": 13,
+      "verified": 0,
+      "classification_counts": [
+        {
+          "status": "Not Started",
+          "count": 12
+        },
+        {
+          "status": "Partially Implemented",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "phase": "12",
+      "range": "G121-G125",
+      "total": 5,
+      "verified": 0,
+      "classification_counts": [
+        {
+          "status": "Not Started",
+          "count": 5
+        }
+      ]
+    }
   ],
-  "critical_blockers": []
+  "critical_blockers": [],
+  "historical_baseline": {
+    "summary": {
+      "verified_complete": 70,
+      "implemented_not_verified": 0,
+      "partially_implemented": 0,
+      "failed_verification": 0,
+      "blocked": 0,
+      "not_started": 55,
+      "verified_completion_pct": 56.0
+    },
+    "phases": [
+      {
+        "phase": "Phase 01",
+        "range": "G001-G010",
+        "total": 10,
+        "verified": 10,
+        "status": "complete"
+      },
+      {
+        "phase": "Phase 02",
+        "range": "G011-G022",
+        "total": 12,
+        "verified": 12,
+        "status": "complete"
+      },
+      {
+        "phase": "Phase 03",
+        "range": "G023-G034",
+        "total": 12,
+        "verified": 12,
+        "status": "complete"
+      },
+      {
+        "phase": "Phase 04",
+        "range": "G035-G045",
+        "total": 11,
+        "verified": 11,
+        "status": "complete"
+      },
+      {
+        "phase": "Phase 05",
+        "range": "G046-G052",
+        "total": 7,
+        "verified": 7,
+        "status": "complete"
+      },
+      {
+        "phase": "Phase 06",
+        "range": "G053-G066",
+        "total": 14,
+        "verified": 14,
+        "status": "complete"
+      },
+      {
+        "phase": "Phase 07",
+        "range": "G067-G078",
+        "total": 12,
+        "verified": 4,
+        "not_started": 8,
+        "status": "in_progress"
+      },
+      {
+        "phase": "Phase 08-11",
+        "range": "G079-G125",
+        "total": 47,
+        "verified": 0,
+        "not_started": 47,
+        "status": "not_started"
+      }
+    ]
+  },
+  "current_checkpoint": {
+    "G064": "Partially Implemented",
+    "G071": "Partially Implemented",
+    "next": "G071 source-linked acceptance correction",
+    "evidence": "G064_2_COSTING_REGRESSION_REPORT.md and G071_ACCEPTANCE_VERIFICATION.md"
+  },
+  "cash_sessions_checkpoint": {
+    "task": "G080",
+    "status": "Partially Implemented",
+    "prerequisite": "G079 cashier assignment",
+    "acceptance_remaining": [
+      "remaining drawer cash sources and reversals",
+      "isolated MariaDB concurrency"
+    ],
+    "evidence": "G080_VERIFICATION_REPORT.md"
+  }
 }

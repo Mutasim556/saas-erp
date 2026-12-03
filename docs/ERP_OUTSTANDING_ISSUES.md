@@ -18,3 +18,16 @@
 3. **Pre-existing TypeScript Strictness Errors in Older Pages**
    - **Affected Files:** `Modules/Grocery/resources/js/pages/Attributes/Index.tsx`, `Barcodes/Index.tsx`, `Brands/Create.tsx`, `Products/Create.tsx`, `resources/js/pages/auth/login.tsx`.
    - **Evidence:** `.\node_modules\.bin\tsc.cmd --noEmit` reports `StatusSwitch` `url` prop and `FormDataType` index-signature warnings (does not block `vite build`).
+
+## 2026-12-03 — G064.2 and G071
+
+- G064 new restricted return postings now persist impairment on the correct ledger. Legacy wrong-table condition references require source-by-source reconciliation before any repair.
+- G064 details authorization must redact acquisition costs server-side. Multi-layer FIFO, batch provenance and return rounding remain open acceptance risks.
+- G071 does not import return-origin restricted custody with a source reference and uses a direct balance mutation in its standalone quarantine path. Source-linked disposal, approval/reversal and carrying-value reconciliation remain pending.
+- Full SQLite suite and production build passed. TypeScript and ESLint remain at their existing baselines. Review the diagnostic inventory before scheduling a separate corrective task.
+
+- The authenticated 360px dark Sales Returns list showed KPI values without meaningful titles. The isolated valuation page also showed a Known Inventory Value KPI that differed from the sum of the visible carrying-value rows. Verify the report's aggregation and scope before treating those values as reconciled.
+
+## G079–G080 cash custody checkpoint
+
+Drawer attribution exists for matching POS cash receipts, customer collections and confirmed cash refunds. G079 still requires explicit cashier assignments. Cash expenses, supplier payments, custody transfers and reversals need source-linked drawer treatment. Review legacy account bindings and confirm MariaDB concurrency before financial sign-off. Variance approval requires a different active owner, which leaves single-owner businesses dependent on delegation policy.

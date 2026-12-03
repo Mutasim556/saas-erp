@@ -198,7 +198,7 @@ class CustomerCollectionService
                 throw ValidationException::withMessages(['status' => 'Only draft collections can be posted.']);
             }
 
-            $locked->load(['tenders', 'allocations']);
+            $locked->load(['tenders.paymentMethod', 'allocations']);
 
             $previousGrossReceivables = (string) (CustomerReceivableObligation::query()
                 ->where('business_id', $locked->business_id)
@@ -223,7 +223,7 @@ class CustomerCollectionService
                 $newBal = bcadd((string) $account->current_balance, (string) $tender->amount, self::SCALE);
                 $account->update(['current_balance' => $newBal]);
 
-                FinancialAccountTransaction::create([
+                $transaction = FinancialAccountTransaction::create([
                     'business_id' => $locked->business_id,
                     'financial_account_id' => $account->id,
                     'transaction_type' => 'credit',
@@ -235,6 +235,9 @@ class CustomerCollectionService
                     'notes' => "Customer collection {$locked->reference_number}",
                     'created_by' => $actorId,
                 ]);
+                if ($tender->paymentMethod?->method_type === 'cash') {
+                    app(CashRegisterService::class)->attributePostedCash($transaction, $locked->shop_id, 'customer_collection');
+                }
             }
 
             // 2. Consume existing customer advances if applied_advance_amount > 0 (no cash movement)

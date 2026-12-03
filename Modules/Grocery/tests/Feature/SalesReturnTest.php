@@ -12,6 +12,7 @@ use Modules\Grocery\DataTransferObjects\StockMovementCommand;
 use Modules\Grocery\Enums\CostingMethod;
 use Modules\Grocery\Enums\StockMovementType;
 use Modules\Grocery\Models\Category;
+use Modules\Grocery\Models\CashRegister;
 use Modules\Grocery\Models\Customer;
 use Modules\Grocery\Models\CustomerAccountEntry;
 use Modules\Grocery\Models\CustomerAccountProjection;
@@ -24,12 +25,13 @@ use Modules\Grocery\Models\InventoryValuationBalance;
 use Modules\Grocery\Models\PaymentMethod;
 use Modules\Grocery\Models\Product;
 use Modules\Grocery\Models\ProductVariant;
-use Modules\Grocery\Models\RestrictedStockBalance;
 use Modules\Grocery\Models\SaleInvoice;
 use Modules\Grocery\Models\SalesReturn;
+use Modules\Grocery\Models\SalesReturnRestrictedStockBalance;
 use Modules\Grocery\Models\StockBalance;
 use Modules\Grocery\Models\Unit;
 use Modules\Grocery\Models\VariantPrice;
+use Modules\Grocery\Services\CashRegisterService;
 use Modules\Grocery\Services\InventoryService;
 use Modules\Grocery\Services\InventoryValuationService;
 use Modules\Grocery\Services\SalesReturnReconciliationService;
@@ -372,6 +374,43 @@ class SalesReturnTest extends TestCase
         $this->assertEquals(137.14, (float) $r->json('sales_return.total_return_entitlement'));
     }
 
+    public function test_checkout_and_refund_update_the_assigned_drawer_once(): void
+    {
+        $f = $this->createReturnFixture();
+        $register = CashRegister::create([
+            'business_id' => $f['business']->id,
+            'shop_id' => $f['shop']->id,
+            'financial_account_id' => $f['cashAccount']->id,
+            'name' => 'Test drawer',
+            'code' => 'DRAWER-01',
+            'is_active' => true,
+            'created_by' => $f['owner']->id,
+        ]);
+        $shift = app(CashRegisterService::class)->openShift($f['business']->id, $f['owner']->id, [
+            'cash_register_id' => $register->id,
+            'opening_cash' => '100.10',
+        ]);
+
+        $invoice = $this->postSale($f, 10, 1000);
+        $this->assertSame('900.10', $shift->fresh()->expected_closing_cash);
+        $request = [
+            'idempotency_key' => 'drawer-refund',
+            'sale_invoice_id' => $invoice->id,
+            'lines' => [[
+                'sale_invoice_line_id' => $invoice->lines()->firstOrFail()->id,
+                'return_quantity' => 1,
+                'condition_type' => 'saleable',
+            ]],
+        ];
+        $this->postJson('/grocery/sales-returns', $request)->assertCreated();
+        $this->postJson('/grocery/sales-returns', $request)->assertOk();
+
+        $this->assertSame('820.10', $shift->fresh()->expected_closing_cash);
+        $this->assertSame(['800.00', '80.00'], $shift->movements()->orderBy('id')->pluck('amount')->map(
+            fn ($amount) => bcadd((string) $amount, '0', 2)
+        )->all());
+    }
+
     public function test_condition_splitting_saleable_vs_damaged_keeps_restricted_stock_separate(): void
     {
         $f = $this->createReturnFixture();
@@ -396,10 +435,18 @@ class SalesReturnTest extends TestCase
         // Only 8 saleable restored -> 90 + 8 = 98
         $this->assertEquals(98.0, (float) StockBalance::where('variant_id', $f['variant']->id)->first()->quantity_on_hand);
 
-        // 2 damaged stored in RestrictedStockBalance (original cost 60 * 2 = 120 impaired)
-        $restricted = RestrictedStockBalance::where('variant_id', $f['variant']->id)->where('condition_type', 'damaged')->firstOrFail();
+        // 2 damaged stored in sales-return restricted stock (original cost 60 * 2 = 120 impaired)
+        $restricted = SalesReturnRestrictedStockBalance::where('variant_id', $f['variant']->id)->where('condition_type', 'damaged')->firstOrFail();
         $this->assertEquals(2.0, (float) $restricted->quantity);
         $this->assertEquals(120.0, (float) $restricted->impaired_cost_total);
+
+        $this->assertEquals($r->json('sales_return.id'), $restricted->last_sales_return_id);
+        $this->assertDatabaseHas('grocery_sales_return_line_conditions', [
+            'restricted_stock_balance_id' => $restricted->id,
+            'condition_type' => 'damaged',
+            'impaired_cost_amount' => '120.000000',
+        ]);
+        $this->assertDatabaseCount('grocery_transfer_restricted_stock_balances', 0);
 
         // Saleable restored cost = 8 * 60 = 480
         $this->assertEquals(480.0, (float) $r->json('sales_return.restored_cost_total'));

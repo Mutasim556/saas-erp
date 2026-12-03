@@ -124,7 +124,13 @@ class BatchController extends Controller
         $variants = ProductVariant::query()
             ->where('business_id', $businessId)
             ->where('status', 'active')
-            ->with(['product:id,name,name_bn,code,product_type', 'baseUnit:id,name,short_name'])
+            ->with([
+                'product:id,name,name_bn,code,product_type,category_id,brand_id',
+                'product.category:id,name',
+                'product.brand:id,name',
+                'baseUnit:id,name,short_name',
+                'batches' => fn ($q) => $q->select('id', 'variant_id', 'batch_code', 'manufacturer_batch_number', 'manufacturing_date', 'expiry_date', 'status')->latest('id')->limit(20),
+            ])
             ->orderBy('sku')
             ->get(['id', 'product_id', 'base_unit_id', 'sku', 'name', 'track_batches', 'track_expiry'])
             ->map(function ($v) use ($batchCounts) {
@@ -143,18 +149,26 @@ class BatchController extends Controller
         Gate::authorize('create', Product::class);
 
         $businessId = $this->businessContext->resolve($request)->id;
+        $variant = ProductVariant::query()
+            ->where('business_id', $businessId)
+            ->find($request->input('variant_id'));
+
+        $expiryRules = ($variant && $variant->track_expiry)
+            ? ['required', 'date']
+            : ['nullable', 'date'];
+
         $validated = $request->validate([
             'variant_id' => ['required', 'integer'],
             'manufacturer_batch_number' => ['nullable', 'string', 'max:120'],
-            'manufacturing_date' => ['nullable', 'date'],
-            'expiry_date' => ['nullable', 'date'],
+            'manufacturing_date' => ['nullable', 'date', 'before_or_equal:expiry_date'],
+            'expiry_date' => $expiryRules,
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $batch = $this->batchService->registerBatch($businessId, $request->user()->id, $validated);
 
         return redirect()
-            ->route('grocery.batches.show', $batch->id)
+            ->route('grocery.batches.index', ['highlight' => $batch->id])
             ->with('success', "Batch {$batch->batch_code} registered.");
     }
 

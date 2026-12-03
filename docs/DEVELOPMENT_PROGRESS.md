@@ -780,3 +780,59 @@
 - **Audit:** [G066_1_HELD_SALES_RECOVERY_AUDIT.md](file:///e:/xampp/htdocs/saas-erp/docs/G066_1_HELD_SALES_RECOVERY_AUDIT.md)
 - **Changes:** Activated `Held Sales` (`/grocery/held-sales`) in `navigation.ts` (removing `Soon`); added `2026_12_02_000012_upgrade_grocery_held_sales_lifecycle.php`, `HeldSaleAuditLog`, `HeldSaleController` (`manage`, `show`, `updateNotes`, `cancel`, `recover`, concurrent resume `409` protection), `HeldSales/Index.tsx` (UI011 KPIs, tabs, UI010 `DataTable`), `HeldSaleDetailsDialog.tsx`, and `held_sale` watermarked PDF support (`HELD SALE — NOT A VALID SALES INVOICE`).
 - **Verification:** `HeldSaleTest` + `DocumentPrintingTest` + `SalesReturnTest` + `SalesInvoiceTest` + `PosCustomerSettlementTest` + `SalesPaymentTest` + `SalesStockPostingTest` (**34 passed, 351 assertions**); `npm.cmd run build` succeeded.
+
+## G071 — Damaged Stock Management, Quarantine, Recovery and Inventory Loss Control
+- **Status:** Completed
+- **Date:** 2026-12-03
+- **Verification Report:** [G071_VERIFICATION_REPORT.md](file:///e:/xampp/htdocs/saas-erp/docs/G071_VERIFICATION_REPORT.md)
+- **Database:** `2026_12_03_000001_create_grocery_damaged_stock_tables.php` (`grocery_damage_reasons`, `grocery_damage_reports`, `grocery_damage_report_lines`, `grocery_damage_report_attachments`, `grocery_damage_report_audit_logs`).
+- **Backend:** Created `DamageReason`, `DamageReport`, `DamageReportLine`, `DamageReportAttachment`, `DamageReportAuditLog`, `DamagedStockService` (non-posting drafts, atomic `quarantine`, `inspect`, `approve`, `recover`, `returnToSupplier`, `writeOff`), and `DamagedStockController` (`/grocery/damaged-stock/*`).
+- **Frontend:** Activated `Damaged Stock` (`/grocery/damaged-stock`) in `navigation.ts`; created `DamagedStock/Index.tsx`, `DamagedStock/Create.tsx`, and `DamagedStockDetailsDialog.tsx`.
+- **Verification:** `DamagedStockTest` (**1 passed, 21 assertions**); `npm.cmd run build` succeeded (`2375 modules transformed`).
+
+## G072 — Expired Stock Write-off, Supplier Return and Expiry Loss Management
+- **Status:** Completed
+- **Date:** 2026-12-03
+- **Verification Report:** [G072_VERIFICATION_REPORT.md](file:///e:/xampp/htdocs/saas-erp/docs/G072_VERIFICATION_REPORT.md)
+- **Database:** `2026_12_03_000002_create_grocery_expiry_write_offs_tables.php` (`grocery_expiry_write_offs`, `grocery_expiry_write_off_lines`, `grocery_expiry_write_off_audit_logs`).
+- **Backend:** Created `ExpiryWriteOff`, `ExpiryWriteOffLine`, `ExpiryWriteOffAuditLog`, `ExpiryWriteOffService` (`restrictExpired`, `createDraft`, `approve`, `reject`, `returnToSupplier`, `postWriteOff`), and `ExpiryWriteOffController` (`/grocery/expiry-write-offs/*`).
+- **Frontend:** Activated `Expired Stock Write-off` (`/grocery/expiry-write-offs`) in `navigation.ts`; created `ExpiryWriteOffs/Index.tsx`, `ExpiryWriteOffs/Create.tsx`, and `ExpiryWriteOffDetailsDialog.tsx`.
+- **Verification:** `ExpiryWriteOffTest` (**1 passed, 13 assertions**); `npm.cmd run build` succeeded (`2378 modules transformed`).
+
+### G073 — Waste Management, Operational Inventory Losses & Wastage Analytics (Completed)
+- **Migration:** `Modules/Grocery/database/migrations/2026_12_03_000003_create_grocery_wastage_tables.php` (`grocery_waste_reasons`, `grocery_waste_reports`, `grocery_waste_report_lines`, `grocery_waste_report_attachments`, `grocery_waste_report_audit_logs`).
+- **Backend:** `WastageService` (supporting `confirmed_physical_loss` direct deduction and `existing_physical_waste` restricted quarantine with partial recovery/disposal), `WastageController`, and `/grocery/wastage/*` routes.
+- **Frontend:** `Wastage/Index.tsx`, `Wastage/Create.tsx`, `Wastage/WastageDetailsDialog.tsx`, `Wastage/WasteReasonsDialog.tsx`, `Wastage/Reports.tsx`, and activated `Waste Management` in `navigation.ts`.
+- **Verification:** `npm.cmd run build` succeeded (`2384 modules transformed`); `php artisan test Modules/Grocery/tests/Feature/WastageTest.php` passed (`4 passed, 11 assertions`).
+
+### G074 — Product Repacking, Bulk-to-Retail Conversion & Finished Inventory Costing (Completed)
+- **Migration:** `Modules/Grocery/database/migrations/2026_12_03_000004_create_grocery_repacking_tables.php` (`grocery_repacking_templates`, `grocery_repacking_orders`, `grocery_repacking_source_lines`, `grocery_repacking_output_lines`, `grocery_repacking_packaging_lines`, `grocery_repacking_cost_lines`, `grocery_repacking_audit_logs`).
+- **Backend:** `RepackingService` (material balance conservation, acquisition-cost allocation, atomic posting with `lockForUpdate()` and `bcmath`), `RepackingController`, and `/grocery/repacking/*` routes.
+- **Frontend:** `Repacking/Index.tsx`, `Repacking/Create.tsx`, `Repacking/RepackingDetailsDialog.tsx`, `Repacking/RepackingTemplatesDialog.tsx`, `Repacking/Reports.tsx`, and activated `Repacking` in `navigation.ts`.
+- **Verification:** `npm.cmd run build` succeeded (`2389 modules transformed`); `php artisan test Modules/Grocery/tests/Feature/RepackingTest.php` passed (`4 passed, 13 assertions`).
+
+### G075 — Barcode Label Designer, Printing, Templates & Printer Management (Completed)
+- **Migration:** `Modules/Grocery/database/migrations/2026_12_03_000005_create_grocery_barcode_label_tables.php` (`grocery_barcode_label_templates`, `grocery_barcode_printer_profiles`, `grocery_barcode_print_jobs`, `grocery_barcode_print_job_items`).
+- **Backend:** `BarcodeLabelService` (internal Code 128 generation preserving leading zeros, immutable price snapshot print jobs, reprint tracking, A4 sheet capacity calculation), `BarcodeLabelController`, and `/grocery/barcode-labels/*` routes.
+- **Frontend:** `BarcodeLabels/Index.tsx` (6 `MetricCard`s, Print Labels / Templates / Printers / History tabs), `BarcodeLabels/Create.tsx` (3-section workspace with live `JsBarcode` preview), `BarcodeLabels/Designer.tsx` (3-panel visual designer with `mm` grid, safe area, Undo/Redo, and numeric properties), `BarcodeLabels/Reports.tsx`, and activated `Barcode Labels` in `navigation.ts`.
+- **Verification:** `npm.cmd run build` succeeded (`2393 modules transformed`); `php artisan test Modules/Grocery/tests/Feature/BarcodeLabelTest.php` passed (`4 passed, 13 assertions`).
+
+### G076 — Intelligent Reorder Management, Demand Forecasting & Multi-Warehouse Replenishment (Completed)
+- **Migration:** `Modules/Grocery/database/migrations/2026_12_03_000007_create_grocery_reorder_tables.php` (`grocery_reorder_policies`, `grocery_reorder_recommendations`, `grocery_replenishment_plans`, `grocery_replenishment_plan_items`, `grocery_reorder_settings`).
+- **Backend:** `ReorderService` (demand calculation, reorder point, purchase multiple rounding, restricted stock exclusion, transfer-before-purchase surplus allocation, idempotent plan approval & document generation), `ReorderController`, and `/grocery/reorder-management/*` routes.
+- **Frontend:** `Reorder/Index.tsx` (6 `MetricCard`s, Recommendations / Stock Policies / Replenishment Plans / Settings tabs, `Evaluate Now`), `Reorder/Create.tsx` (70%/30% Replenishment Plan workspace), `Reorder/Reports.tsx` (6 `MetricCard`s & CSV export), and activated `Reorder Management` in `navigation.ts`.
+- **Verification:** `npm.cmd run build` succeeded (`2396 modules transformed`); `php artisan test Modules/Grocery/tests/Feature/ReorderTest.php` passed (`3 passed, 10 assertions`).
+
+## G077 — Expense Categories, Expense Management & Financial Expense Infrastructure
+- **Status:** Completed
+- **Backend:** `2026_12_03_000008_create_grocery_expense_tables.php`, `ExpenseCategory`, `Expense`, `ExpenseLine`, `ExpenseAllocation`, `ExpensePayment`, `ExpenseService`, `ExpenseController`, `/grocery/expenses/*` routes.
+- **Frontend:** `Expenses/Index.tsx`, `Expenses/Create.tsx`, `Expenses/Categories.tsx`, `Expenses/Reports.tsx`, and Financial Management sidebar links.
+- **Verification:** `npm.cmd run build` succeeded (`8.75s`); `php artisan test Modules/Grocery/tests/Feature/ExpenseTest.php` passed (`6 passed, 27 assertions`).
+
+## 2026-12-03 — G064.2 and G071 checkpoint
+
+The CODEX001 task-by-task classification supersedes the older aggregate above for current planning. **65/125 (52.0%)** retain verified status. Current counts are 65 verified, 9 implemented but unverified, 26 partial, 0 failed verification, 0 blocked and 25 not started. The historical phase sign-offs are retained as records. G064's isolated cost persistence regression passed. Wider G064 acceptance remains partial, and Phase 07 G071 remains partial after finding a source-linked disposal gap. Phase 08 contains existing expense/register/cashbook work. G081 remains outside this checkpoint. See [G064.2 regression](G064_2_COSTING_REGRESSION_REPORT.md) and [G071 acceptance](G071_ACCEPTANCE_VERIFICATION.md).
+
+## 2026-12-03 — G080 cash sessions checkpoint
+
+G080 now records exact drawer cash, ties matching posted POS cash, collections and confirmed cash refunds to shifts, and requires a separate owner to approve a shortage or overage. Isolated authenticated shift opening, closing and variance approval were exercised. G079 assignment and G080 expense, transfer, reversal and real-engine locking acceptance remain open. Verified roadmap progress stays at 65/125 (52.0%). See [G080 verification](G080_VERIFICATION_REPORT.md).

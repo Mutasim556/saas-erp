@@ -66,6 +66,11 @@ class ProductVariant extends Model
         return $this->belongsTo(Unit::class, 'base_unit_id');
     }
 
+    public function batches(): HasMany
+    {
+        return $this->hasMany(Batch::class, 'variant_id');
+    }
+
     public function netContentUnit(): BelongsTo
     {
         return $this->belongsTo(Unit::class, 'net_content_unit_id');
