@@ -972,6 +972,77 @@ export function usePOSCart({
         }
     }, [workspaceKey]);
 
+    const restoreCartSnapshot = useCallback(
+        (snapshot: any, catalogItems: PosCatalogItem[]): number => {
+            const rawItems = Array.isArray(snapshot?.items) ? snapshot.items : [];
+            if (rawItems.length === 0) {
+                return 0;
+            }
+
+            const restored: PosCartItem[] = rawItems.map((it: any, idx: number) => {
+                const variantId = Number(it.variant_id || it.id || 0);
+                const catalogMatch = catalogItems.find((c) => c.id === variantId || c.variant_id === variantId);
+                const base = catalogMatch ?? {
+                    id: variantId,
+                    variant_id: variantId,
+                    product_id: Number(it.product_id || 0),
+                    sku: String(it.sku || ''),
+                    name: String(it.name || `Item #${variantId}`),
+                    name_bn: it.name_bn ?? null,
+                    variant_name: it.variant_name ?? '',
+                    product_type: it.product_type ?? 'standard',
+                    unit_short_name: it.unit_short_name ?? 'pcs',
+                    base_unit_short_name: it.base_unit_short_name ?? it.unit_short_name ?? 'pcs',
+                    allow_decimal: Boolean(it.allow_decimal),
+                    unit_conversion_factor: String(it.unit_conversion_factor ?? '1'),
+                    numerator: String(it.numerator ?? '1'),
+                    denominator: String(it.denominator ?? '1'),
+                    variant_unit_id: it.variant_unit_id ?? null,
+                    resolved_price: String(it.unit_price ?? it.resolved_price ?? '0'),
+                    base_price: String(it.base_price ?? it.unit_price ?? '0'),
+                    price_source: it.price_source ?? 'held_snapshot',
+                    eligible_quantity: Number(it.eligible_quantity ?? 999999),
+                    eligible_base_quantity: Number(it.eligible_base_quantity ?? 999999),
+                    tax_rate_percent: String(it.tax_rate_percent ?? '0'),
+                    tax_inclusive: Boolean(it.tax_inclusive),
+                    units: it.units ?? [],
+                };
+
+                const qty = Number(it.quantity || 1);
+                const unitPrice = String(it.unit_price ?? it.resolved_price ?? base.resolved_price ?? '0');
+
+                return {
+                    ...base,
+                    line_id: String(it.line_id || `held-${variantId}-${idx}-${Date.now()}`),
+                    variant_unit_id: it.variant_unit_id ?? base.variant_unit_id ?? null,
+                    unit_short_name: it.unit_short_name ?? base.unit_short_name ?? 'pcs',
+                    unit_conversion_factor: String(it.unit_conversion_factor ?? base.unit_conversion_factor ?? '1'),
+                    quantity: qty,
+                    resolved_price: unitPrice,
+                    base_price: String(it.base_price ?? unitPrice),
+                    is_price_overridden: Boolean(it.is_price_overridden),
+                    override_price: it.override_price ?? null,
+                    line_discount_type: it.line_discount_type ?? 'none',
+                    line_discount_input: String(it.line_discount_input ?? '0'),
+                    line_discount_amount: String(it.line_discount_amount ?? '0'),
+                    line_notes: it.line_notes ?? null,
+                } as PosCartItem;
+            });
+
+            setCart(restored);
+            setDraftNotes(String(snapshot?.draft_notes ?? ''));
+            if (snapshot?.invoice_discount) {
+                setInvoiceDiscount(snapshot.invoice_discount);
+            } else {
+                setInvoiceDiscount(EMPTY_INVOICE_DISCOUNT);
+            }
+            setActiveLineId(restored[0]?.line_id ?? null);
+            setCartError(null);
+            return restored.length;
+        },
+        [],
+    );
+
     const subtotal = useMemo(
         () => cart.reduce((sum, item) => sum + computeLineSubtotal(item.quantity, item.resolved_price), 0),
         [cart],
@@ -1080,5 +1151,6 @@ export function usePOSCart({
         buildServerItemsPayload,
         reloadLatestDraft,
         clearCart,
+        restoreCartSnapshot,
     };
 }

@@ -152,7 +152,20 @@ class PosController extends Controller
             }
         }
 
+        $resumedHeldSale = null;
+        if ($request->filled('held_sale_id')) {
+            $candidate = \Modules\Grocery\Models\HeldSale::query()
+                ->where('business_id', $business->id)
+                ->whereIn('status', ['held', 'in_progress'])
+                ->find((int) $request->query('held_sale_id'));
+
+            if ($candidate && ($candidate->status === 'held' || (int) $candidate->resumed_by === (int) $request->user()?->id)) {
+                $resumedHeldSale = $candidate;
+            }
+        }
+
         return Inertia::render('Grocery::Pos/Index', [
+            'resumedHeldSale' => $resumedHeldSale,
             'business' => ['id' => $business->id, 'name' => $business->name, 'logo' => $business->logo],
             'shop' => $shop ? ['id' => $shop->id, 'name' => $shop->name, 'code' => $shop->code] : null,
             'warehouse' => $warehouse ? ['id' => $warehouse->id, 'name' => $warehouse->name, 'code' => $warehouse->code] : null,

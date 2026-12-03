@@ -130,4 +130,40 @@ class StockLedgerController extends Controller
             fclose($handle);
         }, 'stock-ledger-'.$ledger['date_from'].'-to-'.$ledger['date_to'].'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
+
+    public function pdf(Request $request)
+    {
+        Gate::authorize('viewAny', Product::class);
+        $businessId = $this->businessContext->resolve($request)->id;
+        $variants = ProductVariant::where('business_id', $businessId)->with(['product:id,name', 'baseUnit:id,short_name'])->orderBy('sku')->get();
+        $variantId = (string) ($request->query('variant_id') ?: ($variants->first()?->id ?? ''));
+        $variant = $variants->firstWhere('id', (int) $variantId);
+
+        $filters = [
+            'variant_id' => $variantId,
+            'shop_id' => (string) $request->query('shop_id', 'all'),
+            'warehouse_id' => (string) $request->query('warehouse_id', 'all'),
+            'batch_id' => (string) $request->query('batch_id', 'all'),
+            'date_from' => (string) $request->query('date_from', ''),
+            'date_to' => (string) $request->query('date_to', ''),
+            'date_basis' => (string) $request->query('date_basis', 'occurred_at'),
+            'movement_type' => (string) $request->query('movement_type', 'all'),
+            'direction' => (string) $request->query('direction', 'all'),
+        ];
+
+        $ledger = $this->ledgerService->query($businessId, $filters);
+        $html = view('grocery::receipts.stock-ledger', [
+            'ledger' => $ledger,
+            'variant' => $variant,
+            'unit' => $variant?->baseUnit?->short_name ?? '',
+        ])->render();
+
+        $mpdf = new \Mpdf\Mpdf(['mode' => 'utf-8', 'format' => 'A4']);
+        $mpdf->WriteHTML($html);
+
+        return response($mpdf->Output('stock-ledger-statement.pdf', 'S'), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="stock-ledger-statement.pdf"',
+        ]);
+    }
 }

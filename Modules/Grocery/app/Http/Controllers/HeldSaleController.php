@@ -53,13 +53,35 @@ class HeldSaleController extends Controller
             $baseQuery->where('shop_id', (int) $shopId);
         }
 
-        if ($tab === 'my' && $user) {
+        if ($tab === 'trash') {
+            $baseQuery->onlyTrashed();
+        } elseif ($tab === 'my' && $user) {
             $baseQuery->where('held_by', $user->id);
         } elseif (in_array($tab, ['held', 'in_progress', 'completed', 'cancelled', 'expired'], true)) {
             $baseQuery->where('status', $tab);
         }
 
         $heldSales = (clone $baseQuery)
+            ->select([
+                'id',
+                'business_id',
+                'shop_id',
+                'warehouse_id',
+                'hold_number',
+                'draft_reference',
+                'customer_id',
+                'customer_name',
+                'customer_phone',
+                'estimated_total',
+                'status',
+                'held_by',
+                'held_at',
+                'resumed_by',
+                'resumed_at',
+                'hold_note',
+                'sale_invoice_id',
+                'updated_at',
+            ])
             ->with([
                 'shop:id,name',
                 'warehouse:id,name',
@@ -72,15 +94,26 @@ class HeldSaleController extends Controller
             ->withQueryString();
 
         $todayDhaka = Carbon::now('Asia/Dhaka')->toDateString();
-        $bizAll = HeldSale::query()->where('business_id', $business->id);
+        $userId = (int) ($user?->id ?? 0);
+        $agg = HeldSale::query()
+            ->where('business_id', $business->id)
+            ->selectRaw("
+                SUM(CASE WHEN status IN ('held', 'in_progress') THEN 1 ELSE 0 END) as active_held,
+                COALESCE(SUM(CASE WHEN status IN ('held', 'in_progress') THEN estimated_total ELSE 0 END), 0) as total_held_value,
+                SUM(CASE WHEN status IN ('held', 'in_progress') AND held_by = ? THEN 1 ELSE 0 END) as my_held_sales,
+                SUM(CASE WHEN DATE(resumed_at) = ? THEN 1 ELSE 0 END) as resumed_today,
+                SUM(CASE WHEN status = 'completed' AND DATE(updated_at) = ? THEN 1 ELSE 0 END) as completed_today,
+                SUM(CASE WHEN status = 'expired' THEN 1 ELSE 0 END) as expired_sales
+            ", [$userId, $todayDhaka, $todayDhaka])
+            ->first();
 
         $kpis = [
-            'active_held' => (clone $bizAll)->whereIn('status', ['held', 'in_progress'])->count(),
-            'total_held_value' => number_format((float) (clone $bizAll)->whereIn('status', ['held', 'in_progress'])->sum('estimated_total'), 2, '.', ''),
-            'my_held_sales' => $user ? (clone $bizAll)->whereIn('status', ['held', 'in_progress'])->where('held_by', $user->id)->count() : 0,
-            'resumed_today' => (clone $bizAll)->whereDate('resumed_at', $todayDhaka)->count(),
-            'completed_today' => (clone $bizAll)->where('status', 'completed')->whereDate('updated_at', $todayDhaka)->count(),
-            'expired_sales' => (clone $bizAll)->where('status', 'expired')->count(),
+            'active_held' => (int) ($agg->active_held ?? 0),
+            'total_held_value' => number_format((float) ($agg->total_held_value ?? 0), 2, '.', ''),
+            'my_held_sales' => $user ? (int) ($agg->my_held_sales ?? 0) : 0,
+            'resumed_today' => (int) ($agg->resumed_today ?? 0),
+            'completed_today' => (int) ($agg->completed_today ?? 0),
+            'expired_sales' => (int) ($agg->expired_sales ?? 0),
         ];
 
         return Inertia::render('Grocery::HeldSales/Index', [
@@ -374,5 +407,167 @@ class HeldSaleController extends Controller
         ]);
 
         return response()->json(['held_sale' => $heldSale]);
+    }
+
+    public function printable(Request $request, HeldSale $heldSale): JsonResponse
+    {
+        Gate::authorize('viewAny', Product::class);
+        $business = $this->businessContext->resolve($request);
+        abort_unless((int) $heldSale->business_id === $business->id, 404);
+
+        $heldSale->loadMissing(['shop:id,name', 'warehouse:id,name', 'heldBy:id,name']);
+        $snap = is_array($heldSale->cart_snapshot_json) ? $heldSale->cart_snapshot_json : [];
+
+        return response()->json([
+            'document' => [
+                'id' => $heldSale->id,
+                'document_type' => 'held_sale',
+                'reference_number' => $heldSale->hold_number,
+                'draft_reference' => $heldSale->draft_reference,
+                'status' => $heldSale->status,
+                'watermark' => $heldSale->status === 'cancelled'
+                    ? 'CANCELLED'
+                    : 'HELD SALE — NOT A VALID SALES INVOICE',
+                'held_at' => $heldSale->held_at?->timezone('Asia/Dhaka')->format('Y-m-d H:i') ?? '',
+                'business' => [
+                    'name' => $business->name,
+                    'address' => $business->address ?? '',
+                    'phone' => $business->phone ?? '',
+                    'shop_name' => $heldSale->shop?->name ?? '',
+                    'warehouse_name' => $heldSale->warehouse?->name ?? '',
+                ],
+                'customer' => [
+                    'name' => $heldSale->customer_name ?: 'Walk-in Customer',
+                    'phone' => $heldSale->customer_phone ?? '',
+                ],
+                'cashier' => $heldSale->heldBy?->name ?? 'System',
+                'items' => $snap['items'] ?? [],
+                'estimated_total' => (string) $heldSale->estimated_total,
+                'hold_note' => $heldSale->hold_note,
+            ],
+        ]);
+    }
+
+    public function destroy(Request $request, HeldSale $heldSale): JsonResponse
+    {
+        Gate::authorize('viewAny', Product::class);
+        $business = $this->businessContext->resolve($request);
+        abort_unless((int) $heldSale->business_id === $business->id, 404);
+
+        $reason = trim((string) $request->input('reason', '')) ?: null;
+
+        DB::transaction(function () use ($heldSale, $business, $request, $reason) {
+            $locked = HeldSale::query()
+                ->where('business_id', $business->id)
+                ->lockForUpdate()
+                ->findOrFail($heldSale->id);
+
+            if ($locked->status === 'completed' || $locked->sale_invoice_id !== null) {
+                abort(422, 'Completed held sales or sales linked to a posted invoice cannot be deleted.');
+            }
+
+            if ($locked->status === 'in_progress' && (int) $locked->resumed_by !== (int) $request->user()?->id) {
+                abort(409, 'This held sale is currently being edited by another cashier.');
+            }
+
+            $locked->update([
+                'previous_status' => $locked->status,
+                'deleted_by' => $request->user()?->id,
+                'delete_reason' => $reason,
+            ]);
+            $locked->delete();
+
+            HeldSaleAuditLog::create([
+                'business_id' => $business->id,
+                'held_sale_id' => $locked->id,
+                'actor_id' => $request->user()?->id,
+                'event' => 'deleted',
+                'metadata_json' => ['previous_status' => $locked->previous_status, 'reason' => $reason],
+            ]);
+        });
+
+        return response()->json(['message' => "Held sale {$heldSale->hold_number} moved to Trash."]);
+    }
+
+    public function bulkDestroy(Request $request): JsonResponse
+    {
+        Gate::authorize('viewAny', Product::class);
+        $business = $this->businessContext->resolve($request);
+        $ids = array_values(array_filter(array_map('intval', (array) $request->input('ids', []))));
+        $reason = trim((string) $request->input('reason', '')) ?: 'Bulk deleted';
+
+        $deleted = 0;
+        $skipped = 0;
+
+        DB::transaction(function () use ($ids, $business, $request, $reason, &$deleted, &$skipped) {
+            $records = HeldSale::query()
+                ->where('business_id', $business->id)
+                ->whereIn('id', $ids)
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($records as $locked) {
+                if ($locked->status === 'completed' || $locked->sale_invoice_id !== null) {
+                    $skipped++;
+                    continue;
+                }
+                if ($locked->status === 'in_progress' && (int) $locked->resumed_by !== (int) $request->user()?->id) {
+                    $skipped++;
+                    continue;
+                }
+                $locked->update([
+                    'previous_status' => $locked->status,
+                    'deleted_by' => $request->user()?->id,
+                    'delete_reason' => $reason,
+                ]);
+                $locked->delete();
+                $deleted++;
+            }
+        });
+
+        return response()->json([
+            'deleted' => $deleted,
+            'skipped' => $skipped,
+            'message' => "{$deleted} held sale(s) moved to Trash" . ($skipped > 0 ? " ({$skipped} protected/skipped)." : '.'),
+        ]);
+    }
+
+    public function restore(Request $request, int $id): JsonResponse
+    {
+        Gate::authorize('viewAny', Product::class);
+        $business = $this->businessContext->resolve($request);
+
+        $restored = DB::transaction(function () use ($id, $business, $request) {
+            $locked = HeldSale::onlyTrashed()
+                ->where('business_id', $business->id)
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            $targetStatus = in_array($locked->previous_status, ['held', 'cancelled', 'expired'], true)
+                ? $locked->previous_status
+                : 'held';
+
+            $locked->restore();
+            $locked->update([
+                'status' => $targetStatus,
+                'deleted_by' => null,
+                'delete_reason' => null,
+            ]);
+
+            HeldSaleAuditLog::create([
+                'business_id' => $business->id,
+                'held_sale_id' => $locked->id,
+                'actor_id' => $request->user()?->id,
+                'event' => 'restored',
+                'metadata_json' => ['restored_status' => $targetStatus],
+            ]);
+
+            return $locked;
+        });
+
+        return response()->json([
+            'message' => "Held sale {$restored->hold_number} restored.",
+            'held_sale' => $restored,
+        ]);
     }
 }

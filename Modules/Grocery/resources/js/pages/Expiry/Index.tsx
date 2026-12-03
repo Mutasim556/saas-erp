@@ -1,13 +1,40 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, Clock, Download, Filter, RotateCcw, Search, Settings, ShieldAlert } from 'lucide-react';
-import { useState } from 'react';
-
+import type { ColumnDef } from '@tanstack/react-table';
+import {
+    AlertTriangle,
+    BookOpen,
+    Boxes,
+    CalendarClock,
+    CheckCircle2,
+    Clock,
+    Download,
+    Eye,
+    Layers,
+    MoreHorizontal,
+    RotateCcw,
+    Search,
+    Settings,
+    ShieldAlert,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { DataTable, DataTableColumnHeader, useActiveRow } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
+import { ErpFilterBar } from '@/components/erp-ui';
+import { FinancialWorkspaceDialog } from '@/components/FinancialWorkspaceDialog';
+import { MetricCard, MetricCardGrid } from '@/components/MetricCard';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { formatQuantity } from '@/lib/formatters';
 import { type BreadcrumbItem } from '@/types';
 
 interface ExpiryItem {
@@ -15,7 +42,9 @@ interface ExpiryItem {
     batch_id: number;
     batch_code: string;
     manufacturer_batch_number: string | null;
+    manufacturing_date?: string | null;
     expiry_date: string | null;
+    batch_status?: string;
     product_name: string;
     variant_name: string;
     variant_sku: string;
@@ -50,34 +79,34 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Expiry Management', href: '/grocery/expiry' },
 ];
 
-const expiryBadge = (status: string, label: string) => {
+function expiryBadge(status: string, label: string) {
     switch (status) {
         case 'safe':
-            return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">{label}</Badge>;
+            return <Badge variant="outline" className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">{label}</Badge>;
         case 'expiring_soon':
-            return <Badge className="bg-sky-500/15 text-sky-700 dark:text-sky-400">{label}</Badge>;
+            return <Badge variant="outline" className="border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300">{label}</Badge>;
         case 'near_expiry':
-            return <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400">{label}</Badge>;
+            return <Badge variant="outline" className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300">{label}</Badge>;
         case 'critical':
         case 'expires_today':
-            return <Badge className="bg-orange-500/15 text-orange-700 dark:text-orange-400">{label}</Badge>;
+            return <Badge variant="outline" className="border-orange-500/40 bg-orange-500/10 text-orange-700 dark:text-orange-300">{label}</Badge>;
         case 'expired':
-            return <Badge className="bg-rose-500/15 text-rose-700 dark:text-rose-400">{label}</Badge>;
+            return <Badge variant="outline" className="border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300">{label}</Badge>;
         default:
             return <Badge variant="secondary">{label}</Badge>;
     }
-};
+}
 
 export default function ExpiryIndex({ items, stats, warehouses, filters }: Props) {
-    const [search, setSearch] = useState(filters.search);
-    const [warehouseId, setWarehouseId] = useState(filters.warehouse_id);
-    const [expiryStatus, setExpiryStatus] = useState(filters.expiry_status);
+    const [search, setSearch] = useState(filters.search || '');
+    const [warehouseId, setWarehouseId] = useState(filters.warehouse_id || 'all');
+    const [expiryStatus, setExpiryStatus] = useState(filters.expiry_status || 'all');
+    const { activeRowId, activateRow } = useActiveRow<number>();
+    const [selectedItem, setSelectedItem] = useState<ExpiryItem | null>(null);
 
     const applyFilters = (overrideStatus?: string) => {
         const nextStatus = overrideStatus ?? expiryStatus;
-        if (overrideStatus !== undefined) {
-            setExpiryStatus(overrideStatus);
-        }
+        if (overrideStatus !== undefined) setExpiryStatus(overrideStatus);
         router.get(
             '/grocery/expiry',
             {
@@ -85,7 +114,7 @@ export default function ExpiryIndex({ items, stats, warehouses, filters }: Props
                 warehouse_id: warehouseId !== 'all' ? warehouseId : undefined,
                 expiry_status: nextStatus !== 'all' ? nextStatus : undefined,
             },
-            { preserveState: true, replace: true },
+            { preserveState: true, preserveScroll: true, replace: true },
         );
     };
 
@@ -96,197 +125,315 @@ export default function ExpiryIndex({ items, stats, warehouses, filters }: Props
         router.get('/grocery/expiry', {}, { preserveState: true, replace: true });
     };
 
+    const hasAnyFilter = Boolean(search || warehouseId !== 'all' || expiryStatus !== 'all');
+
+    const columns = useMemo<ColumnDef<ExpiryItem>[]>(
+        () => [
+            {
+                id: 'product_name',
+                accessorKey: 'product_name',
+                meta: { label: 'Product / SKU' },
+                header: ({ column }) => <DataTableColumnHeader column={column} title="Product / SKU" />,
+                cell: ({ row }) => (
+                    <div>
+                        <div className="font-medium">{row.original.product_name}</div>
+                        <div className="font-mono text-xs text-muted-foreground">{row.original.variant_sku}</div>
+                    </div>
+                ),
+            },
+            {
+                id: 'batch_code',
+                accessorKey: 'batch_code',
+                meta: { label: 'Batch & Lot' },
+                header: ({ column }) => <DataTableColumnHeader column={column} title="Batch" />,
+                cell: ({ row }) => (
+                    <div>
+                        <div className="font-mono text-xs font-semibold">{row.original.batch_code}</div>
+                        {row.original.manufacturer_batch_number && (
+                            <div className="font-mono text-[11px] text-muted-foreground">{row.original.manufacturer_batch_number}</div>
+                        )}
+                    </div>
+                ),
+            },
+            {
+                id: 'warehouse_name',
+                accessorKey: 'warehouse_name',
+                meta: { label: 'Warehouse' },
+                header: ({ column }) => <DataTableColumnHeader column={column} title="Warehouse" />,
+                cell: ({ row }) => <span className="text-xs">{row.original.warehouse_name}</span>,
+            },
+            {
+                id: 'expiry_date',
+                accessorKey: 'expiry_date',
+                meta: { label: 'Expiry Date' },
+                header: ({ column }) => <DataTableColumnHeader column={column} title="Expiry Date" />,
+                cell: ({ row }) => (
+                    <div className="text-xs">
+                        <div className="font-medium">{row.original.expiry_date || 'Not Recorded'}</div>
+                        {row.original.remaining_days !== null && (
+                            <div className="text-muted-foreground">{row.original.remaining_days} days remaining</div>
+                        )}
+                    </div>
+                ),
+            },
+            {
+                id: 'quantity_on_hand',
+                accessorKey: 'quantity_on_hand',
+                meta: { label: 'Physical Qty' },
+                header: ({ column }) => <DataTableColumnHeader column={column} title="Physical Qty" align="right" />,
+                cell: ({ row }) => (
+                    <div className="text-right font-mono text-xs font-medium">
+                        {formatQuantity(row.original.quantity_on_hand, row.original.unit_short_name)}
+                    </div>
+                ),
+            },
+            {
+                id: 'expiry_status',
+                accessorKey: 'expiry_status',
+                meta: { label: 'Classification' },
+                header: ({ column }) => <DataTableColumnHeader column={column} title="Classification" />,
+                cell: ({ row }) => expiryBadge(row.original.expiry_status, row.original.expiry_status_label),
+            },
+            {
+                id: 'is_eligible_for_sale',
+                accessorKey: 'is_eligible_for_sale',
+                meta: { label: 'Sale Eligibility' },
+                header: ({ column }) => <DataTableColumnHeader column={column} title="Sale Eligibility" />,
+                cell: ({ row }) => (
+                    <Badge variant={row.original.is_eligible_for_sale ? 'outline' : 'destructive'} className="text-xs">
+                        {row.original.is_eligible_for_sale ? 'Saleable' : 'Restricted'}
+                    </Badge>
+                ),
+            },
+            {
+                id: 'actions',
+                enableHiding: false,
+                enableSorting: false,
+                header: () => <div className="text-right">Actions</div>,
+                cell: ({ row }) => {
+                    const item = row.original;
+                    return (
+                        <div className="flex justify-end gap-1">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                title="Details"
+                                onClick={() => {
+                                    activateRow(item.id);
+                                    setSelectedItem(item);
+                                }}
+                            >
+                                <Eye className="h-4 w-4" />
+                            </Button>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button type="button" variant="ghost" size="icon" title="More Actions">
+                                        <MoreHorizontal className="h-4 w-4" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem asChild>
+                                        <Link href={`/grocery/batches/${item.batch_id}`}>
+                                            <Layers className="mr-2 h-4 w-4" /> View Batch Record
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href={`/grocery/current-stock?search=${encodeURIComponent(item.variant_sku)}`}>
+                                            <Boxes className="mr-2 h-4 w-4" /> View Current Stock
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href={`/grocery/stock-ledger?search=${encodeURIComponent(item.variant_sku)}`}>
+                                            <BookOpen className="mr-2 h-4 w-4" /> View Stock Ledger
+                                        </Link>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    );
+                },
+            },
+        ],
+        [activateRow],
+    );
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Expiry Management" />
-
-            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">Expiry Management</h1>
-                        <p className="text-sm text-muted-foreground">
-                            Monitor batch-wise expiry dates, remaining shelf life, and sale eligibility across warehouses.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" asChild>
-                            <a href="/grocery/expiry/export">
-                                <Download className="mr-2 h-4 w-4" />
-                                Export CSV
-                            </a>
-                        </Button>
-                        <Button asChild>
-                            <Link href="/grocery/expiry/settings">
-                                <Settings className="mr-2 h-4 w-4" />
-                                Expiry Settings
-                            </Link>
-                        </Button>
-                    </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Card className="cursor-pointer transition hover:border-primary/50" onClick={() => applyFilters('safe')}>
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Safe</CardTitle>
-                            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{stats.safe}</div>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="cursor-pointer transition hover:border-primary/50" onClick={() => applyFilters('near_expiry')}>
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Near Expiry</CardTitle>
-                            <Clock className="h-4 w-4 text-amber-500" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{stats.near_expiry + stats.expiring_soon}</div>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="cursor-pointer transition hover:border-primary/50" onClick={() => applyFilters('critical')}>
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Critical / Today</CardTitle>
-                            <AlertTriangle className="h-4 w-4 text-orange-500" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{stats.critical + stats.expires_today}</div>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="cursor-pointer transition hover:border-primary/50" onClick={() => applyFilters('expired')}>
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Expired</CardTitle>
-                            <ShieldAlert className="h-4 w-4 text-rose-500" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{stats.expired}</div>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                <Card>
-                    <CardHeader className="pb-3">
-                        <CardTitle className="flex items-center gap-2 text-base">
-                            <Filter className="h-4 w-4" />
-                            Filter Expiry Records
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                            <div className="relative">
-                                <Search className="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input
-                                    placeholder="Search product, SKU, or batch..."
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
-                                    className="pl-8"
-                                />
-                            </div>
-
-                            <Select value={warehouseId} onValueChange={setWarehouseId}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="All Warehouses" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Warehouses</SelectItem>
-                                    {warehouses.map((wh) => (
-                                        <SelectItem key={wh.id} value={String(wh.id)}>
-                                            {wh.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-
-                            <Select value={expiryStatus} onValueChange={setExpiryStatus}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="All Classifications" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Classifications</SelectItem>
-                                    <SelectItem value="safe">Safe</SelectItem>
-                                    <SelectItem value="expiring_soon">Expiring Soon</SelectItem>
-                                    <SelectItem value="near_expiry">Near Expiry</SelectItem>
-                                    <SelectItem value="critical">Critical</SelectItem>
-                                    <SelectItem value="expires_today">Expires Today</SelectItem>
-                                    <SelectItem value="expired">Expired</SelectItem>
-                                    <SelectItem value="unknown">Unknown</SelectItem>
-                                </SelectContent>
-                            </Select>
-
-                            <div className="flex gap-2">
-                                <Button onClick={() => applyFilters()} className="flex-1">
-                                    Apply
-                                </Button>
-                                <Button variant="outline" size="icon" onClick={resetFilters} title="Reset filters">
-                                    <RotateCcw className="h-4 w-4" />
-                                </Button>
-                            </div>
+            <div className="erp-animate-in flex flex-1 flex-col gap-5 p-4 md:p-6">
+                <PageHeader
+                    title="Expiry Management"
+                    description="Monitor batch shelf life, FEFO sale eligibility, and business warning thresholds across warehouses."
+                    icon={CalendarClock}
+                    accent="amber"
+                    meta={<Badge variant="secondary" className="font-mono text-xs">{stats.total} Batch Locations</Badge>}
+                    actions={
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" onClick={() => window.open('/grocery/expiry/export', '_blank')}>
+                                <Download className="mr-1.5 h-4 w-4" /> Export CSV
+                            </Button>
+                            <Button size="sm" asChild>
+                                <Link href="/grocery/expiry/settings">
+                                    <Settings className="mr-1.5 h-4 w-4" /> Warning Settings
+                                </Link>
+                            </Button>
                         </div>
-                    </CardContent>
-                </Card>
+                    }
+                />
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base">Batch-Location Expiry ({items.length})</CardTitle>
-                        <CardDescription>Positive-stock batch balances evaluated in business-local time</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {items.length === 0 ? (
-                            <div className="py-12 text-center">
-                                <Clock className="mx-auto mb-3 h-10 w-10 text-muted-foreground/50" />
-                                <p className="text-sm font-medium">No batch stock records match your filters</p>
+                <MetricCardGrid columns={6}>
+                    <MetricCard
+                        index={0}
+                        title="Monitored Locations"
+                        value={stats.total}
+                        subtitle="Positive-stock batch locations"
+                        icon={CalendarClock}
+                        color="indigo"
+                        active={expiryStatus === 'all'}
+                        onClick={() => applyFilters('all')}
+                    />
+                    <MetricCard
+                        index={1}
+                        title="Safe"
+                        value={stats.safe}
+                        subtitle="Above early warning threshold"
+                        icon={CheckCircle2}
+                        color="emerald"
+                        active={expiryStatus === 'safe'}
+                        onClick={() => applyFilters('safe')}
+                    />
+                    <MetricCard
+                        index={2}
+                        title="Early Warning"
+                        value={stats.expiring_soon}
+                        subtitle="Within early warning window"
+                        icon={Clock}
+                        color="blue"
+                        active={expiryStatus === 'expiring_soon'}
+                        onClick={() => applyFilters('expiring_soon')}
+                    />
+                    <MetricCard
+                        index={3}
+                        title="Near Expiry"
+                        value={stats.near_expiry}
+                        subtitle="Actionable clearance window"
+                        icon={AlertTriangle}
+                        color="amber"
+                        active={expiryStatus === 'near_expiry'}
+                        onClick={() => applyFilters('near_expiry')}
+                    />
+                    <MetricCard
+                        index={4}
+                        title="Critical / Today"
+                        value={stats.critical + stats.expires_today}
+                        subtitle="Urgent FEFO priority"
+                        icon={ShieldAlert}
+                        color="violet"
+                        active={expiryStatus === 'critical'}
+                        onClick={() => applyFilters('critical')}
+                    />
+                    <MetricCard
+                        index={5}
+                        title="Expired"
+                        value={stats.expired}
+                        subtitle="Blocked from ordinary sale"
+                        icon={AlertTriangle}
+                        color="rose"
+                        active={expiryStatus === 'expired'}
+                        onClick={() => applyFilters('expired')}
+                    />
+                </MetricCardGrid>
+
+                <ErpFilterBar>
+                    <div className="grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="relative">
+                            <Search className="absolute top-2.5 left-3 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Search product, SKU, batch code..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
+                                className="pl-9"
+                            />
+                        </div>
+                        <Select value={warehouseId} onValueChange={setWarehouseId}>
+                            <SelectTrigger><SelectValue placeholder="All Warehouses" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Warehouses</SelectItem>
+                                {warehouses.map((w) => <SelectItem key={w.id} value={String(w.id)}>{w.name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <Select value={expiryStatus} onValueChange={setExpiryStatus}>
+                            <SelectTrigger><SelectValue placeholder="All Classifications" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Classifications</SelectItem>
+                                <SelectItem value="safe">Safe</SelectItem>
+                                <SelectItem value="expiring_soon">Early Warning</SelectItem>
+                                <SelectItem value="near_expiry">Near Expiry</SelectItem>
+                                <SelectItem value="critical">Critical</SelectItem>
+                                <SelectItem value="expires_today">Expiring Today</SelectItem>
+                                <SelectItem value="expired">Expired</SelectItem>
+                                <SelectItem value="unknown">Unknown Expiry</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <div className="flex items-center justify-end gap-2">
+                            <Button size="sm" onClick={() => applyFilters()}>Apply</Button>
+                            <Button size="sm" variant="ghost" onClick={resetFilters}>
+                                <RotateCcw className="mr-1 h-3.5 w-3.5" /> Clear
+                            </Button>
+                        </div>
+                    </div>
+                </ErpFilterBar>
+
+                {items.length === 0 ? (
+                    <EmptyState
+                        icon={CalendarClock}
+                        title={hasAnyFilter ? 'No batch locations match the active filters' : 'No Monitored Batch-Location Stock'}
+                        description={
+                            hasAnyFilter
+                                ? 'Adjust your search, warehouse, or classification filter to view matching batches.'
+                                : 'Zero monitored records means no positive-stock batches are currently tracked here — register batches and receive stock to begin expiry monitoring.'
+                        }
+                        action={
+                            <div className="flex flex-wrap justify-center gap-2">
+                                <Button variant="outline" asChild><Link href="/grocery/batches">Batch Management</Link></Button>
+                                <Button variant="outline" asChild><Link href="/grocery/expiry/settings">Expiry Settings</Link></Button>
+                                <Button asChild><Link href="/grocery/current-stock">Current Stock</Link></Button>
                             </div>
-                        ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left text-sm">
-                                    <thead className="border-b text-xs text-muted-foreground uppercase">
-                                        <tr>
-                                            <th className="px-3 py-2.5 font-medium">Batch</th>
-                                            <th className="px-3 py-2.5 font-medium">Product / Variant</th>
-                                            <th className="px-3 py-2.5 font-medium">Warehouse</th>
-                                            <th className="px-3 py-2.5 font-medium">Expiry Date</th>
-                                            <th className="px-3 py-2.5 text-right font-medium">Remaining</th>
-                                            <th className="px-3 py-2.5 text-right font-medium">Quantity</th>
-                                            <th className="px-3 py-2.5 font-medium">Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y">
-                                        {items.map((item) => (
-                                            <tr key={item.id} className="hover:bg-muted/40">
-                                                <td className="px-3 py-2.5 font-medium">
-                                                    <Link href={`/grocery/batches/${item.batch_id}`} className="text-primary hover:underline">
-                                                        {item.batch_code}
-                                                    </Link>
-                                                </td>
-                                                <td className="px-3 py-2.5">
-                                                    <div className="font-medium">{item.product_name}</div>
-                                                    <div className="text-xs text-muted-foreground">
-                                                        {item.variant_name} ({item.variant_sku})
-                                                    </div>
-                                                </td>
-                                                <td className="px-3 py-2.5">{item.warehouse_name}</td>
-                                                <td className="px-3 py-2.5">{item.expiry_date ?? '—'}</td>
-                                                <td className="px-3 py-2.5 text-right">
-                                                    {item.remaining_days !== null ? `${item.remaining_days}d` : '—'}
-                                                </td>
-                                                <td className="px-3 py-2.5 text-right font-medium">
-                                                    {item.quantity_on_hand} {item.unit_short_name}
-                                                </td>
-                                                <td className="px-3 py-2.5">
-                                                    {expiryBadge(item.expiry_status, item.expiry_status_label)}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
+                        }
+                    />
+                ) : (
+                    <DataTable
+                        tableId="grocery_expiry_monitoring"
+                        columns={columns}
+                        data={items}
+                        getRowId={(r) => String(r.id)}
+                        defaultColumnPinning={{ left: ['product_name'], right: ['actions'] }}
+                        activeRowId={activeRowId}
+                    />
+                )}
             </div>
+
+            <FinancialWorkspaceDialog
+                open={Boolean(selectedItem)}
+                onOpenChange={(open) => !open && setSelectedItem(null)}
+                title={selectedItem ? `${selectedItem.product_name} — ${selectedItem.batch_code}` : ''}
+                subtitle={selectedItem ? `${selectedItem.variant_sku} • ${selectedItem.warehouse_name}` : ''}
+                icon={<CalendarClock className="h-5 w-5" />}
+                footer={<Button type="button" variant="outline" onClick={() => setSelectedItem(null)}>Close</Button>}
+            >
+                {selectedItem && (
+                    <div className="grid grid-cols-2 gap-3 rounded-lg border p-4 text-xs sm:grid-cols-3">
+                        <div><span className="text-muted-foreground">Batch Code:</span> <span className="font-mono font-semibold">{selectedItem.batch_code}</span></div>
+                        <div><span className="text-muted-foreground">Mfg Lot:</span> <span className="font-mono">{selectedItem.manufacturer_batch_number || '—'}</span></div>
+                        <div><span className="text-muted-foreground">Physical Qty:</span> <span className="font-mono font-semibold">{formatQuantity(selectedItem.quantity_on_hand, selectedItem.unit_short_name)}</span></div>
+                        <div><span className="text-muted-foreground">Expiry Date:</span> <span className="font-medium">{selectedItem.expiry_date || 'Not Recorded'}</span></div>
+                        <div><span className="text-muted-foreground">Remaining Days:</span> <span className="font-mono">{selectedItem.remaining_days ?? '—'}</span></div>
+                        <div><span className="text-muted-foreground">Sale Eligibility:</span> <span className="font-semibold">{selectedItem.is_eligible_for_sale ? 'Saleable' : 'Restricted'}</span></div>
+                    </div>
+                )}
+            </FinancialWorkspaceDialog>
         </AppLayout>
     );
 }

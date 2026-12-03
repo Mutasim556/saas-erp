@@ -1,13 +1,18 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { ArrowDownLeft, ArrowUpRight, BookOpen, Download, Filter, Printer, RotateCcw } from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { type ColumnDef } from '@tanstack/react-table';
+import { ArrowDownLeft, ArrowUpRight, BookOpen, Boxes, Download, Eye, Filter, Printer, RotateCcw, Wallet } from 'lucide-react';
 import { useState } from 'react';
-
+import { DataTable } from '@/components/data-table';
+import { ErpFilterBar } from '@/components/erp-ui';
+import { PageHeader } from '@/components/page-header';
+import { StatCard } from '@/components/stat-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { formatQuantity } from '@/lib/formatters';
 import { type BreadcrumbItem } from '@/types';
 
 interface LedgerRow {
@@ -57,6 +62,17 @@ interface Props {
     };
 }
 
+const SOURCE_LABELS: Record<string, string> = {
+    goods_receipt: 'Goods Receipt',
+    purchase_invoice: 'Purchase Invoice',
+    purchase_return: 'Purchase Return',
+    sale_invoice: 'Sales Invoice',
+    sales_return: 'Sales Return',
+    opening_stock: 'Opening Stock',
+    stock_transfer: 'Stock Transfer',
+    stock_adjustment: 'Stock Adjustment',
+};
+
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Grocery', href: '/grocery' },
     { title: 'Inventory Overview', href: '/grocery/inventory' },
@@ -66,19 +82,17 @@ const breadcrumbs: BreadcrumbItem[] = [
 export default function StockLedgerIndex({
     ledger,
     variants,
-    shops,
     warehouses,
-    batches,
     movementTypes,
     filters,
 }: Props) {
     const [variantId, setVariantId] = useState(filters.variant_id);
     const [warehouseId, setWarehouseId] = useState(filters.warehouse_id);
-    const [batchId, setBatchId] = useState(filters.batch_id);
     const [dateFrom, setDateFrom] = useState(filters.date_from);
     const [dateTo, setDateTo] = useState(filters.date_to);
-    const [dateBasis, setDateBasis] = useState(filters.date_basis);
     const [movementType, setMovementType] = useState(filters.movement_type);
+    const [activeRowId, setActiveRowId] = useState<number | null>(null);
+    const [detailRow, setDetailRow] = useState<LedgerRow | null>(null);
 
     const selectedVariant = variants.find((v) => String(v.id) === variantId);
     const unit = selectedVariant?.base_unit ?? '';
@@ -89,10 +103,8 @@ export default function StockLedgerIndex({
             {
                 variant_id: variantId || undefined,
                 warehouse_id: warehouseId !== 'all' ? warehouseId : undefined,
-                batch_id: batchId !== 'all' ? batchId : undefined,
                 date_from: dateFrom || undefined,
                 date_to: dateTo || undefined,
-                date_basis: dateBasis,
                 movement_type: movementType !== 'all' ? movementType : undefined,
             },
             { preserveState: true, replace: true },
@@ -100,276 +112,194 @@ export default function StockLedgerIndex({
     };
 
     const resetFilters = () => {
-        const firstId = variants[0]?.id ? String(variants[0].id) : '';
-        setVariantId(firstId);
         setWarehouseId('all');
-        setBatchId('all');
         setMovementType('all');
-        setDateBasis('occurred_at');
-        router.get('/grocery/stock-ledger', {}, { preserveState: true, replace: true });
+        router.get('/grocery/stock-ledger', { variant_id: variantId || undefined }, { preserveState: true, replace: true });
     };
+
+    const queryParams = new URLSearchParams();
+    if (variantId) queryParams.set('variant_id', variantId);
+    if (warehouseId !== 'all') queryParams.set('warehouse_id', warehouseId);
+    if (dateFrom) queryParams.set('date_from', dateFrom);
+    if (dateTo) queryParams.set('date_to', dateTo);
+    if (movementType !== 'all') queryParams.set('movement_type', movementType);
+    const qs = queryParams.toString() ? `?${queryParams.toString()}` : '';
+
+    const columns: ColumnDef<LedgerRow>[] = [
+        {
+            accessorKey: 'occurred_at',
+            header: 'Date & Time',
+            cell: ({ row }) => (
+                <span className="text-xs text-muted-foreground">
+                    {row.original.occurred_at ? new Date(row.original.occurred_at).toLocaleString('en-US', { timeZone: 'Asia/Dhaka' }) : '—'}
+                </span>
+            ),
+        },
+        {
+            accessorKey: 'movement_type_label',
+            header: 'Movement Type',
+            cell: ({ row }) => <Badge variant="outline">{row.original.movement_type_label}</Badge>,
+        },
+        {
+            accessorKey: 'warehouse_name',
+            header: 'Warehouse',
+        },
+        {
+            accessorKey: 'source_type',
+            header: 'Source Document',
+            cell: ({ row }) => {
+                const label = row.original.source_type ? (SOURCE_LABELS[row.original.source_type] ?? row.original.source_type) : '—';
+                return (
+                    <span className="text-xs font-medium">
+                        {label} {row.original.source_id ? `#${row.original.source_id}` : ''}
+                    </span>
+                );
+            },
+        },
+        {
+            accessorKey: 'stock_in',
+            header: () => <div className="text-right">Stock In</div>,
+            cell: ({ row }) => (
+                <div className="text-right font-mono text-emerald-600">
+                    {Number(row.original.stock_in) > 0 ? `+${formatQuantity(row.original.stock_in, unit)}` : '—'}
+                </div>
+            ),
+        },
+        {
+            accessorKey: 'stock_out',
+            header: () => <div className="text-right">Stock Out</div>,
+            cell: ({ row }) => (
+                <div className="text-right font-mono text-rose-600">
+                    {Number(row.original.stock_out) > 0 ? `-${formatQuantity(row.original.stock_out, unit)}` : '—'}
+                </div>
+            ),
+        },
+        {
+            accessorKey: 'running_balance',
+            header: () => <div className="text-right">Running Balance</div>,
+            cell: ({ row }) => (
+                <div className="text-right font-mono font-semibold">
+                    {formatQuantity(row.original.running_balance, unit)}
+                </div>
+            ),
+        },
+        {
+            id: 'actions',
+            header: 'Actions',
+            cell: ({ row }) => (
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                        setActiveRowId(row.original.id);
+                        setDetailRow(row.original);
+                    }}
+                >
+                    <Eye className="mr-1 h-3.5 w-3.5" /> Details
+                </Button>
+            ),
+        },
+    ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Stock Ledger" />
 
-            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">Stock Ledger</h1>
-                        <p className="text-sm text-muted-foreground">
-                            Historical inventory statement with opening, running, and closing balances.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" onClick={() => window.print()}>
-                            <Printer className="mr-2 h-4 w-4" />
-                            Print Statement
-                        </Button>
-                        <Button variant="outline" asChild>
-                            <a
-                                href={`/grocery/stock-ledger/export?variant_id=${variantId}&warehouse_id=${warehouseId}&batch_id=${batchId}&date_from=${dateFrom}&date_to=${dateTo}&date_basis=${dateBasis}&movement_type=${movementType}`}
-                            >
-                                <Download className="mr-2 h-4 w-4" />
-                                Export CSV
-                            </a>
-                        </Button>
-                    </div>
+            <div className="erp-animate-in flex flex-1 flex-col gap-5 p-4 md:p-6">
+                <PageHeader
+                    title="Stock Ledger"
+                    description={selectedVariant ? `${selectedVariant.product_name} (${selectedVariant.sku}) • ${ledger.date_from} to ${ledger.date_to}` : 'Chronological inventory statement'}
+                    icon={BookOpen}
+                    accent="indigo"
+                    actions={
+                        <>
+                            <Button variant="outline" size="sm" onClick={() => window.open(`/grocery/stock-ledger/pdf${qs}`, '_blank')}>
+                                <Printer className="mr-2 h-4 w-4" /> Print Statement
+                            </Button>
+                            <Button variant="outline" size="sm" asChild>
+                                <a href={`/grocery/stock-ledger/export${qs}`}>
+                                    <Download className="mr-2 h-4 w-4" /> Export CSV
+                                </a>
+                            </Button>
+                        </>
+                    }
+                />
+
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+                    <StatCard title="Opening Balance" value={formatQuantity(ledger.opening_balance, unit)} subtitle="Brought forward before start date" icon={Wallet} color="indigo" />
+                    <StatCard title="Total Stock In" value={`+${formatQuantity(ledger.total_in, unit)}`} subtitle="Receipts, returns & increases" icon={ArrowDownLeft} color="emerald" />
+                    <StatCard title="Total Stock Out" value={`-${formatQuantity(ledger.total_out, unit)}`} subtitle="Sales, returns & dispatches" icon={ArrowUpRight} color="rose" />
+                    <StatCard title="Closing Balance" value={formatQuantity(ledger.closing_balance, unit)} subtitle="Opening + In − Out" icon={Boxes} color="blue" />
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Card>
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-sm font-medium text-indigo-600 dark:text-indigo-400">
-                                Opening Balance
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">
-                                {ledger.opening_balance} {unit}
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-                                Total Stock In
-                            </CardTitle>
-                            <ArrowDownLeft className="h-4 w-4 text-emerald-500" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">
-                                +{ledger.total_in} {unit}
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium text-rose-600 dark:text-rose-400">
-                                Total Stock Out
-                            </CardTitle>
-                            <ArrowUpRight className="h-4 w-4 text-rose-500" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">
-                                -{ledger.total_out} {unit}
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-sm font-medium text-teal-600 dark:text-teal-400">
-                                Closing Balance
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">
-                                {ledger.closing_balance} {unit}
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                <Card className="print:hidden">
-                    <CardHeader className="pb-3">
-                        <CardTitle className="flex items-center gap-2 text-base">
-                            <Filter className="h-4 w-4" />
-                            Ledger Scope & Filters
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <ErpFilterBar>
+                    <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
                         <Select value={variantId} onValueChange={setVariantId}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select Variant" />
-                            </SelectTrigger>
+                            <SelectTrigger><SelectValue placeholder="Select product" /></SelectTrigger>
                             <SelectContent>
                                 {variants.map((v) => (
                                     <SelectItem key={v.id} value={String(v.id)}>
-                                        {v.product_name} — {v.name} ({v.sku})
+                                        {v.product_name} ({v.sku})
                                     </SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
 
                         <Select value={warehouseId} onValueChange={setWarehouseId}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="All Warehouses" />
-                            </SelectTrigger>
+                            <SelectTrigger><SelectValue placeholder="All Warehouses" /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Warehouses</SelectItem>
-                                {warehouses.map((wh) => (
-                                    <SelectItem key={wh.id} value={String(wh.id)}>
-                                        {wh.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-
-                        <Select value={batchId} onValueChange={setBatchId}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="All Batches" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Batches</SelectItem>
-                                {batches
-                                    .filter((b) => !variantId || String(b.variant_id) === variantId)
-                                    .map((b) => (
-                                        <SelectItem key={b.id} value={String(b.id)}>
-                                            {b.batch_code}
-                                        </SelectItem>
-                                    ))}
+                                {warehouses.map((w) => <SelectItem key={w.id} value={String(w.id)}>{w.name}</SelectItem>)}
                             </SelectContent>
                         </Select>
 
                         <Select value={movementType} onValueChange={setMovementType}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="All Types" />
-                            </SelectTrigger>
+                            <SelectTrigger><SelectValue placeholder="All Movement Types" /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Movement Types</SelectItem>
-                                {movementTypes.map((t) => (
-                                    <SelectItem key={t.value} value={t.value}>
-                                        {t.label}
-                                    </SelectItem>
-                                ))}
+                                {movementTypes.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
                             </SelectContent>
                         </Select>
 
                         <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
                         <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Button size="sm" onClick={applyFilters}>
+                            <Filter className="mr-1.5 h-3.5 w-3.5" /> Apply
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={resetFilters}>
+                            <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Clear
+                        </Button>
+                    </div>
+                </ErpFilterBar>
 
-                        <Select value={dateBasis} onValueChange={setDateBasis}>
-                            <SelectTrigger>
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="occurred_at">Occurrence Time</SelectItem>
-                                <SelectItem value="created_at">Posting Time (Audit)</SelectItem>
-                            </SelectContent>
-                        </Select>
-
-                        <div className="flex gap-2">
-                            <Button onClick={applyFilters} className="flex-1">
-                                Apply
-                            </Button>
-                            <Button variant="outline" size="icon" onClick={resetFilters} title="Reset filters">
-                                <RotateCcw className="h-4 w-4" />
-                            </Button>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-base">
-                            <BookOpen className="h-4 w-4" />
-                            Statement ({ledger.date_from} to {ledger.date_to})
-                        </CardTitle>
-                        <CardDescription>
-                            {selectedVariant
-                                ? `${selectedVariant.product_name} — ${selectedVariant.name} (${selectedVariant.sku})`
-                                : 'Select a variant to view its ledger'}
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead className="border-b text-xs text-muted-foreground uppercase">
-                                <tr>
-                                    <th className="px-3 py-2.5 font-medium">ID</th>
-                                    <th className="px-3 py-2.5 font-medium">Date</th>
-                                    <th className="px-3 py-2.5 font-medium">Type</th>
-                                    <th className="px-3 py-2.5 font-medium">Warehouse</th>
-                                    <th className="px-3 py-2.5 text-right font-medium">Stock In</th>
-                                    <th className="px-3 py-2.5 text-right font-medium">Stock Out</th>
-                                    <th className="px-3 py-2.5 text-right font-medium">Running Balance</th>
-                                    <th className="px-3 py-2.5 font-medium">Source</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y">
-                                <tr className="bg-muted/30 font-medium">
-                                    <td className="px-3 py-2.5" colSpan={6}>
-                                        Opening Balance
-                                    </td>
-                                    <td className="px-3 py-2.5 text-right">
-                                        {ledger.opening_balance} {unit}
-                                    </td>
-                                    <td className="px-3 py-2.5">—</td>
-                                </tr>
-
-                                {ledger.rows.map((r) => (
-                                    <tr key={r.id} className="hover:bg-muted/40">
-                                        <td className="px-3 py-2.5 font-mono text-xs">#{r.id}</td>
-                                        <td className="px-3 py-2.5 text-xs">
-                                            {r.occurred_at ? new Date(r.occurred_at).toLocaleString() : '—'}
-                                        </td>
-                                        <td className="px-3 py-2.5">
-                                            <Badge variant="outline">{r.movement_type_label}</Badge>
-                                        </td>
-                                        <td className="px-3 py-2.5">{r.warehouse_name}</td>
-                                        <td className="px-3 py-2.5 text-right text-emerald-600 dark:text-emerald-400">
-                                            {Number(r.stock_in) > 0 ? `+${r.stock_in}` : '—'}
-                                        </td>
-                                        <td className="px-3 py-2.5 text-right text-rose-600 dark:text-rose-400">
-                                            {Number(r.stock_out) > 0 ? `-${r.stock_out}` : '—'}
-                                        </td>
-                                        <td className="px-3 py-2.5 text-right font-semibold">
-                                            {r.running_balance} {unit}
-                                        </td>
-                                        <td className="px-3 py-2.5 text-xs">
-                                            {r.source_url ? (
-                                                <Link href={r.source_url} className="text-primary hover:underline">
-                                                    {r.source_type} #{r.source_id}
-                                                </Link>
-                                            ) : (
-                                                r.source_type ?? '—'
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-
-                                <tr className="bg-muted/30 font-semibold">
-                                    <td className="px-3 py-2.5" colSpan={4}>
-                                        Closing Balance
-                                    </td>
-                                    <td className="px-3 py-2.5 text-right text-emerald-600 dark:text-emerald-400">
-                                        +{ledger.total_in}
-                                    </td>
-                                    <td className="px-3 py-2.5 text-right text-rose-600 dark:text-rose-400">
-                                        -{ledger.total_out}
-                                    </td>
-                                    <td className="px-3 py-2.5 text-right">
-                                        {ledger.closing_balance} {unit}
-                                    </td>
-                                    <td className="px-3 py-2.5">—</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </CardContent>
-                </Card>
+                <DataTable
+                    columns={columns}
+                    data={ledger.rows}
+                    getRowId={(row) => String(row.id)}
+                    activeRowId={activeRowId ? String(activeRowId) : undefined}
+                    onRowClick={(row) => setActiveRowId(row.id)}
+                />
             </div>
+
+            <Dialog open={!!detailRow} onOpenChange={(o) => !o && setDetailRow(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Movement #{detailRow?.id} — {detailRow?.movement_type_label}</DialogTitle>
+                    </DialogHeader>
+                    {detailRow && (
+                        <div className="space-y-2 text-sm">
+                            <div><strong>Warehouse:</strong> {detailRow.warehouse_name}</div>
+                            <div><strong>Direction:</strong> {detailRow.direction.toUpperCase()}</div>
+                            <div><strong>Quantity:</strong> {formatQuantity(detailRow.quantity, unit)}</div>
+                            <div><strong>Running Balance:</strong> {formatQuantity(detailRow.running_balance, unit)}</div>
+                            <div><strong>Source:</strong> {detailRow.source_type ? (SOURCE_LABELS[detailRow.source_type] ?? detailRow.source_type) : '—'} {detailRow.source_id ? `#${detailRow.source_id}` : ''}</div>
+                            <div><strong>Recorded By:</strong> {detailRow.actor_name}</div>
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
         </AppLayout>
     );
 }

@@ -2,6 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, Lock, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 
+import { StatCard } from '@/components/stat-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -88,47 +89,11 @@ export default function StockSafetyIndex({
                     </Button>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Safety Status</CardTitle>
-                            {audit.is_safe ? (
-                                <ShieldCheck className="h-4 w-4 text-emerald-500" />
-                            ) : (
-                                <ShieldAlert className="h-4 w-4 text-rose-500" />
-                            )}
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{audit.is_safe ? 'Safe' : 'Issues Found'}</div>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Critical Issues</CardTitle>
-                            <AlertTriangle className="h-4 w-4 text-rose-500" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{audit.critical_count}</div>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Rejected Attempts</CardTitle>
-                            <Lock className="h-4 w-4 text-amber-500" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{rejections.length}</div>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Restricted Variants</CardTitle>
-                            <ShieldAlert className="h-4 w-4 text-indigo-500" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{restrictedStock.length}</div>
-                        </CardContent>
-                    </Card>
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+                    <StatCard title="Safety Status" value={audit.is_safe ? 'Safe' : 'Issues Found'} subtitle={`Checked ${new Date(audit.checked_at).toLocaleTimeString('en-US', { timeZone: 'Asia/Dhaka' })}`} icon={audit.is_safe ? ShieldCheck : ShieldAlert} color={audit.is_safe ? 'emerald' : 'rose'} />
+                    <StatCard title="Critical Issues" value={audit.critical_count} subtitle="Negative balance invariants" icon={AlertTriangle} color="rose" />
+                    <StatCard title="Rejected Attempts" value={rejections.length} subtitle="Blocked unsafe transactions" icon={Lock} color="indigo" />
+                    <StatCard title="Restricted Variants" value={restrictedStock.length} subtitle="Expired / quarantined stock" icon={ShieldAlert} color="violet" />
                 </div>
 
                 <div className="flex flex-wrap gap-2 border-b pb-2">
