@@ -27,3 +27,7 @@
 - Full SQLite suite and production build passed. TypeScript and ESLint remain at their existing baselines. Review the diagnostic inventory before scheduling a separate corrective task.
 
 - The authenticated 360px dark Sales Returns list showed KPI values without meaningful titles. The isolated valuation page also showed a Known Inventory Value KPI that differed from the sum of the visible carrying-value rows. Verify the report's aggregation and scope before treating those values as reconciled.
+
+## G079–G080 cash custody checkpoint
+
+Drawer attribution exists for matching POS cash receipts, customer collections and confirmed cash refunds. G079 still requires explicit cashier assignments. Cash expenses, supplier payments, custody transfers and reversals need source-linked drawer treatment. Review legacy account bindings and confirm MariaDB concurrency before financial sign-off. Variance approval requires a different active owner, which leaves single-owner businesses dependent on delegation policy.

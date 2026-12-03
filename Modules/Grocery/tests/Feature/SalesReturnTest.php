@@ -12,6 +12,7 @@ use Modules\Grocery\DataTransferObjects\StockMovementCommand;
 use Modules\Grocery\Enums\CostingMethod;
 use Modules\Grocery\Enums\StockMovementType;
 use Modules\Grocery\Models\Category;
+use Modules\Grocery\Models\CashRegister;
 use Modules\Grocery\Models\Customer;
 use Modules\Grocery\Models\CustomerAccountEntry;
 use Modules\Grocery\Models\CustomerAccountProjection;
@@ -30,6 +31,7 @@ use Modules\Grocery\Models\SalesReturnRestrictedStockBalance;
 use Modules\Grocery\Models\StockBalance;
 use Modules\Grocery\Models\Unit;
 use Modules\Grocery\Models\VariantPrice;
+use Modules\Grocery\Services\CashRegisterService;
 use Modules\Grocery\Services\InventoryService;
 use Modules\Grocery\Services\InventoryValuationService;
 use Modules\Grocery\Services\SalesReturnReconciliationService;
@@ -370,6 +372,43 @@ class SalesReturnTest extends TestCase
         ]);
         $r->assertCreated();
         $this->assertEquals(137.14, (float) $r->json('sales_return.total_return_entitlement'));
+    }
+
+    public function test_checkout_and_refund_update_the_assigned_drawer_once(): void
+    {
+        $f = $this->createReturnFixture();
+        $register = CashRegister::create([
+            'business_id' => $f['business']->id,
+            'shop_id' => $f['shop']->id,
+            'financial_account_id' => $f['cashAccount']->id,
+            'name' => 'Test drawer',
+            'code' => 'DRAWER-01',
+            'is_active' => true,
+            'created_by' => $f['owner']->id,
+        ]);
+        $shift = app(CashRegisterService::class)->openShift($f['business']->id, $f['owner']->id, [
+            'cash_register_id' => $register->id,
+            'opening_cash' => '100.10',
+        ]);
+
+        $invoice = $this->postSale($f, 10, 1000);
+        $this->assertSame('900.10', $shift->fresh()->expected_closing_cash);
+        $request = [
+            'idempotency_key' => 'drawer-refund',
+            'sale_invoice_id' => $invoice->id,
+            'lines' => [[
+                'sale_invoice_line_id' => $invoice->lines()->firstOrFail()->id,
+                'return_quantity' => 1,
+                'condition_type' => 'saleable',
+            ]],
+        ];
+        $this->postJson('/grocery/sales-returns', $request)->assertCreated();
+        $this->postJson('/grocery/sales-returns', $request)->assertOk();
+
+        $this->assertSame('820.10', $shift->fresh()->expected_closing_cash);
+        $this->assertSame(['800.00', '80.00'], $shift->movements()->orderBy('id')->pluck('amount')->map(
+            fn ($amount) => bcadd((string) $amount, '0', 2)
+        )->all());
     }
 
     public function test_condition_splitting_saleable_vs_damaged_keeps_restricted_stock_separate(): void

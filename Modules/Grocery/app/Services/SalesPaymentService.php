@@ -249,6 +249,9 @@ class SalesPaymentService
                     'notes' => "POS Sale {$invoice->invoice_number} ({$payment->payment_reference} · {$method->name})",
                     'created_by' => $actor->id,
                 ]);
+                if ($method->method_type === 'cash') {
+                    app(CashRegisterService::class)->attributePostedCash($fat, $invoice->shop_id, 'sales_receipt');
+                }
                 $fatId = $fat->id;
             }
 

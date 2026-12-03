@@ -160,7 +160,7 @@ export const groceryNavSections: NavSection[] = [
                     { title: 'Expense Reports', href: '/grocery/expenses/reports', permission: 'grocery.expenses.view' },
                     { title: 'Cashbook', href: null, disabled: true, badge: 'Soon', permission: 'grocery.cashbook.view' },
                     { title: 'Payments', href: '/grocery/sales-payments', permission: 'grocery.products.view' },
-                    { title: 'Cash Registers', href: null, disabled: true, badge: 'Soon', permission: 'grocery.registers.view' },
+                    { title: 'Cash Registers', href: '/grocery/cash-registers', permission: 'grocery.registers.view' },
                     { title: 'Daily Closing', href: null, disabled: true, badge: 'Soon', permission: 'grocery.closing.view' },
                 ],
             },
