@@ -156,7 +156,9 @@ export const groceryNavSections: NavSection[] = [
                 defaultOpen: false,
                 items: [
                     { title: 'Expenses', href: '/grocery/expenses', permission: 'grocery.expenses.view' },
+                    { title: 'Daily Expense Register', href: '/grocery/expenses/daily-register', permission: 'grocery.expenses.view' },
                     { title: 'Expense Categories', href: '/grocery/expenses/categories', permission: 'grocery.expenses.view' },
+                    { title: 'Expense Templates', href: '/grocery/expenses/templates', permission: 'grocery.expenses.view' },
                     { title: 'Expense Reports', href: '/grocery/expenses/reports', permission: 'grocery.expenses.view' },
                     { title: 'Cashbook', href: null, disabled: true, badge: 'Soon', permission: 'grocery.cashbook.view' },
                     { title: 'Payments', href: '/grocery/sales-payments', permission: 'grocery.products.view' },

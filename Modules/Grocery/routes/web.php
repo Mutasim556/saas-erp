@@ -559,9 +559,17 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
         Route::get('/reports', [ReorderController::class, 'reports'])->name('reports');
     });
 
-    // Expenses (G077)
+    // Expenses (G077 & G078)
     Route::prefix('grocery/expenses')->name('grocery.expenses.')->group(function () {
         Route::get('/', [ExpenseController::class, 'index'])->name('index');
+        Route::get('/daily-register', [ExpenseController::class, 'dailyRegister'])->name('daily-register');
+        Route::get('/daily-statement', [ExpenseController::class, 'dailyStatement'])->name('daily-statement');
+        Route::get('/reconciliation', [ExpenseController::class, 'reconciliation'])->name('reconciliation');
+        Route::get('/templates', [ExpenseController::class, 'templates'])->name('templates');
+        Route::post('/templates', [ExpenseController::class, 'storeTemplate'])->name('templates.store');
+        Route::put('/templates/{id}', [ExpenseController::class, 'updateTemplate'])->name('templates.update');
+        Route::post('/templates/{id}/toggle-status', [ExpenseController::class, 'toggleTemplateStatus'])->name('templates.toggle');
+        Route::delete('/templates/{id}', [ExpenseController::class, 'destroyTemplate'])->name('templates.destroy');
         Route::get('/create', [ExpenseController::class, 'create'])->name('create');
         Route::post('/', [ExpenseController::class, 'store'])->name('store');
         Route::get('/categories', [ExpenseController::class, 'categories'])->name('categories');
