@@ -25,4 +25,3 @@
 - MySQL/MariaDB concurrency and whole-workflow reconciliation remain unverified. Browser evidence covers the shift lifecycle and approval, with further acceptance needed for the other enabled register actions and requested viewport/language combinations.
 
 Next checkpoint: verify G079 register assignments and shop access, then complete G080 drawer attribution, reversal handling and real-engine locking tests before approving G081.
-
