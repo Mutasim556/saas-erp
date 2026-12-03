@@ -10,7 +10,7 @@ import { formatBdt } from './PosTypes';
 interface PosHeldSalesModalProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onResume: (heldSale: any) => void;
+    onResume: (heldSale: any) => boolean | Promise<boolean>;
     onCountChange?: (count: number) => void;
 }
 
@@ -20,6 +20,7 @@ export function PosHeldSalesModal({ open, onOpenChange, onResume, onCountChange 
     const [myOnly, setMyOnly] = useState(false);
     const [items, setItems] = useState<any[]>([]);
     const [busyId, setBusyId] = useState<number | null>(null);
+    const [error, setError] = useState<string | null>(null);
     const [editingId, setEditingId] = useState<number | null>(null);
     const [editNote, setEditNote] = useState('');
 
@@ -46,11 +47,19 @@ export function PosHeldSalesModal({ open, onOpenChange, onResume, onCountChange 
     }, [open]);
 
     const handleResume = async (held: any) => {
+        if (busyId !== null) return;
         setBusyId(held.id);
+        setError(null);
         try {
             const res = await axios.post(`/grocery/pos/held-sales/${held.id}/resume`);
-            onResume(res.data.held_sale);
+            const restored = await onResume(res.data.held_sale);
+            if (!restored) {
+                setError('Held sale has no restorable items in its snapshot.');
+                return;
+            }
             onOpenChange(false);
+        } catch (err: any) {
+            setError(err?.response?.data?.message || err?.message || 'Unable to resume held sale.');
         } finally {
             setBusyId(null);
         }

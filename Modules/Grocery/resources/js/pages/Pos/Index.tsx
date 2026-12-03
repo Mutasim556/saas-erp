@@ -121,6 +121,7 @@ function playBeep(type: 'success' | 'error') {
 }
 
 export default function PosIndex({
+    resumedHeldSale,
     business,
     shop,
     warehouse,
@@ -187,7 +188,8 @@ export default function PosIndex({
     const [holdingSale, setHoldingSale] = useState(false);
     const [heldModalOpen, setHeldModalOpen] = useState(false);
     const [heldCount, setHeldCount] = useState(0);
-    const [activeHeldSaleId, setActiveHeldSaleId] = useState<number | null>(null);
+    const [activeHeldSaleId, setActiveHeldSaleId] = useState<number | null>(resumedHeldSale?.id ?? null);
+    const resumedHydratedRef = useRef<number | null>(null);
 
     useEffect(() => {
         void axios.get('/grocery/pos/held-sales').then((res) => {
@@ -290,6 +292,7 @@ export default function PosIndex({
         buildServerItemsPayload,
         reloadLatestDraft,
         clearCart,
+        restoreCartSnapshot,
     } = usePOSCart({
         businessId: business.id,
         shopId: shop?.id ?? null,
@@ -305,6 +308,24 @@ export default function PosIndex({
             setPricingMode(mode);
         },
     });
+
+    useEffect(() => {
+        if (resumedHeldSale && resumedHydratedRef.current !== resumedHeldSale.id) {
+            resumedHydratedRef.current = resumedHeldSale.id;
+            const snap = resumedHeldSale.cart_snapshot_json ?? {};
+            const count = restoreCartSnapshot(snap, catalog.data);
+            if (count > 0) {
+                if (resumedHeldSale.customer_id) {
+                    handleCustomerChange(resumedHeldSale.customer_id);
+                }
+                setActiveHeldSaleId(resumedHeldSale.id);
+                setScanFeedback({
+                    type: 'success',
+                    message: `Resumed ${resumedHeldSale.hold_number || resumedHeldSale.hold_reference || `#${resumedHeldSale.id}`} (${count} item${count === 1 ? '' : 's'}).`,
+                });
+            }
+        }
+    }, [resumedHeldSale, catalog.data, restoreCartSnapshot]);
 
     useEffect(() => {
         setCustomerSummary(initialCustomerSummary);
@@ -1353,21 +1374,20 @@ export default function PosIndex({
                 onOpenChange={setHeldModalOpen}
                 onCountChange={setHeldCount}
                 onResume={(held) => {
-                    const snap = held.cart_snapshot_json ?? {};
-                    if (Array.isArray(snap.items)) {
-                        clearCart();
-                        snap.items.forEach((it: any) => {
-                            addItemWithUnitAndQty(it, it.sales_unit_id ?? null, Number(it.quantity || 1));
-                        });
+                    const snap = held?.cart_snapshot_json ?? {};
+                    const restoredCount = restoreCartSnapshot(snap, catalog.data);
+                    if (restoredCount === 0) {
+                        return false;
                     }
                     if (held.customer_id) {
                         handleCustomerChange(held.customer_id);
                     }
-                    if (snap.draft_notes) {
-                        setDraftNotes(snap.draft_notes);
-                    }
                     setActiveHeldSaleId(held.id);
-                    setHeldCount((c) => Math.max(0, c - 1));
+                    setScanFeedback({
+                        type: 'success',
+                        message: `Resumed ${held.hold_reference} (${restoredCount} item${restoredCount === 1 ? '' : 's'}).`,
+                    });
+                    return true;
                 }}
             />
         </div>

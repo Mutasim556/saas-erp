@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Business\Concerns\BelongsToBusiness;
 use Modules\Business\Models\Shop;
 use Modules\Business\Models\Warehouse;
@@ -13,6 +14,7 @@ use Modules\Business\Models\Warehouse;
 class HeldSale extends Model
 {
     use BelongsToBusiness;
+    use SoftDeletes;
 
     protected $table = 'grocery_held_sales';
 
@@ -42,6 +44,9 @@ class HeldSale extends Model
         'expires_at',
         'sale_invoice_id',
         'version',
+        'deleted_by',
+        'delete_reason',
+        'previous_status',
     ];
 
     protected function casts(): array

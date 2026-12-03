@@ -11,30 +11,26 @@ class RestrictedStockBalance extends Model
 {
     use BelongsToBusiness;
 
-    protected $table = 'grocery_restricted_stock_balances';
+    protected $table = 'grocery_transfer_restricted_stock_balances';
 
     protected $fillable = [
         'business_id',
-        'variant_id',
         'warehouse_id',
+        'variant_id',
         'batch_id',
         'condition_type',
         'quantity',
-        'impaired_cost_total',
-        'last_sales_return_id',
+        'carrying_value',
+        'source_reference',
+        'notes',
     ];
 
     protected function casts(): array
     {
         return [
             'quantity' => 'string',
-            'impaired_cost_total' => 'string',
+            'carrying_value' => 'string',
         ];
-    }
-
-    public function variant(): BelongsTo
-    {
-        return $this->belongsTo(ProductVariant::class, 'variant_id');
     }
 
     public function warehouse(): BelongsTo
@@ -42,8 +38,8 @@ class RestrictedStockBalance extends Model
         return $this->belongsTo(Warehouse::class, 'warehouse_id');
     }
 
-    public function batch(): BelongsTo
+    public function variant(): BelongsTo
     {
-        return $this->belongsTo(Batch::class, 'batch_id');
+        return $this->belongsTo(ProductVariant::class, 'variant_id');
     }
 }

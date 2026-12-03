@@ -30,13 +30,19 @@ class BatchController extends Controller
         Gate::authorize('viewAny', Product::class);
 
         $businessId = $this->businessContext->resolve($request)->id;
+        $perPage = in_array($request->integer('per_page', 10), [10, 25, 50, 100], true)
+            ? $request->integer('per_page', 10)
+            : 10;
         $search = trim((string) $request->query('search', ''));
         $status = (string) $request->query('status', 'all');
         $variantId = (string) $request->query('variant_id', 'all');
+        $warehouseId = (string) $request->query('warehouse_id', 'all');
+        $stockFilter = (string) $request->query('stock_filter', 'all');
 
         $query = Batch::query()
             ->where('business_id', $businessId)
-            ->with(['variant.product:id,name,code', 'variant.baseUnit:id,short_name'])
+            ->with(['variant.product:id,name,name_bn,code', 'variant.baseUnit:id,short_name'])
+            ->withCount('balances')
             ->withSum('balances', 'quantity_on_hand')
             ->latest('id');
 
@@ -45,26 +51,47 @@ class BatchController extends Controller
                 $q->where('batch_code', 'like', "%{$search}%")
                     ->orWhere('manufacturer_batch_number', 'like', "%{$search}%")
                     ->orWhereHas('variant', fn ($v) => $v->where('sku', 'like', "%{$search}%")->orWhere('name', 'like', "%{$search}%"))
-                    ->orWhereHas('variant.product', fn ($p) => $p->where('name', 'like', "%{$search}%"));
+                    ->orWhereHas('variant.product', fn ($p) => $p->where('name', 'like', "%{$search}%")->orWhere('name_bn', 'like', "%{$search}%"));
             });
         }
 
-        if ($status !== '' && $status !== 'all') {
+        if ($status === 'with_stock') {
+            $query->whereHas('balances', fn ($b) => $b->where('quantity_on_hand', '>', 0));
+        } elseif ($status === 'near_expiry') {
+            $today = now('Asia/Dhaka')->toDateString();
+            $nearEnd = now('Asia/Dhaka')->addDays(30)->toDateString();
+            $query->whereNotNull('expiry_date')->whereDate('expiry_date', '>=', $today)->whereDate('expiry_date', '<=', $nearEnd);
+        } elseif ($status === 'expired') {
+            $today = now('Asia/Dhaka')->toDateString();
+            $query->whereNotNull('expiry_date')->whereDate('expiry_date', '<', $today);
+        } elseif ($status !== '' && $status !== 'all') {
             $query->where('status', $status);
         }
 
         if ($variantId !== '' && $variantId !== 'all') {
             $query->where('variant_id', (int) $variantId);
         }
+        if ($warehouseId !== '' && $warehouseId !== 'all') {
+            $query->whereHas('balances', fn ($b) => $b->where('warehouse_id', (int) $warehouseId));
+        }
+        if ($stockFilter === 'positive') {
+            $query->whereHas('balances', fn ($b) => $b->where('quantity_on_hand', '>', 0));
+        } elseif ($stockFilter === 'zero') {
+            $query->whereDoesntHave('balances', fn ($b) => $b->where('quantity_on_hand', '>', 0));
+        }
 
-        $batches = $query->paginate(20)->withQueryString();
+        $batches = $query->paginate($perPage)->withQueryString();
 
+        $today = now('Asia/Dhaka')->toDateString();
+        $nearEnd = now('Asia/Dhaka')->addDays(30)->toDateString();
         $all = Batch::query()->where('business_id', $businessId);
         $stats = [
             'total' => (clone $all)->count(),
             'active' => (clone $all)->where('status', BatchStatus::Active->value)->count(),
             'blocked' => (clone $all)->where('status', BatchStatus::Blocked->value)->count(),
             'with_stock' => BatchStockBalance::query()->where('business_id', $businessId)->where('quantity_on_hand', '>', 0)->distinct('batch_id')->count('batch_id'),
+            'near_expiry' => (clone $all)->whereNotNull('expiry_date')->whereDate('expiry_date', '>=', $today)->whereDate('expiry_date', '<=', $nearEnd)->count(),
+            'expired' => (clone $all)->whereNotNull('expiry_date')->whereDate('expiry_date', '<', $today)->count(),
         ];
 
         return Inertia::render('Grocery::Batch/Index', [
@@ -76,6 +103,9 @@ class BatchController extends Controller
                 'search' => $search,
                 'status' => $status ?: 'all',
                 'variant_id' => $variantId ?: 'all',
+                'warehouse_id' => $warehouseId ?: 'all',
+                'stock_filter' => $stockFilter ?: 'all',
+                'per_page' => $perPage,
             ],
         ]);
     }
@@ -85,14 +115,31 @@ class BatchController extends Controller
         Gate::authorize('create', Product::class);
 
         $businessId = $this->businessContext->resolve($request)->id;
+        $batchCounts = Batch::query()
+            ->where('business_id', $businessId)
+            ->selectRaw('variant_id, COUNT(*) as cnt')
+            ->groupBy('variant_id')
+            ->pluck('cnt', 'variant_id');
+
+        $variants = ProductVariant::query()
+            ->where('business_id', $businessId)
+            ->where('status', 'active')
+            ->with([
+                'product:id,name,name_bn,code,product_type,category_id,brand_id',
+                'product.category:id,name',
+                'product.brand:id,name',
+                'baseUnit:id,name,short_name',
+                'batches' => fn ($q) => $q->select('id', 'variant_id', 'batch_code', 'manufacturer_batch_number', 'manufacturing_date', 'expiry_date', 'status')->latest('id')->limit(20),
+            ])
+            ->orderBy('sku')
+            ->get(['id', 'product_id', 'base_unit_id', 'sku', 'name', 'track_batches', 'track_expiry'])
+            ->map(function ($v) use ($batchCounts) {
+                $v->existing_batches_count = (int) ($batchCounts[$v->id] ?? 0);
+                return $v;
+            });
 
         return Inertia::render('Grocery::Batch/Create', [
-            'variants' => ProductVariant::query()
-                ->where('business_id', $businessId)
-                ->where('status', 'active')
-                ->with(['product:id,name,code', 'baseUnit:id,short_name'])
-                ->orderBy('sku')
-                ->get(['id', 'product_id', 'base_unit_id', 'sku', 'name', 'track_expiry']),
+            'variants' => $variants,
             'nextBatchCode' => $this->batchService->generateBatchCode($businessId),
         ]);
     }
@@ -102,22 +149,30 @@ class BatchController extends Controller
         Gate::authorize('create', Product::class);
 
         $businessId = $this->businessContext->resolve($request)->id;
+        $variant = ProductVariant::query()
+            ->where('business_id', $businessId)
+            ->find($request->input('variant_id'));
+
+        $expiryRules = ($variant && $variant->track_expiry)
+            ? ['required', 'date']
+            : ['nullable', 'date'];
+
         $validated = $request->validate([
             'variant_id' => ['required', 'integer'],
             'manufacturer_batch_number' => ['nullable', 'string', 'max:120'],
-            'manufacturing_date' => ['nullable', 'date'],
-            'expiry_date' => ['nullable', 'date'],
+            'manufacturing_date' => ['nullable', 'date', 'before_or_equal:expiry_date'],
+            'expiry_date' => $expiryRules,
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $batch = $this->batchService->registerBatch($businessId, $request->user()->id, $validated);
 
         return redirect()
-            ->route('grocery.batches.show', $batch->id)
+            ->route('grocery.batches.index', ['highlight' => $batch->id])
             ->with('success', "Batch {$batch->batch_code} registered.");
     }
 
-    public function show(Request $request, Batch $batch): Response
+    public function show(Request $request, Batch $batch): Response|\Illuminate\Http\JsonResponse
     {
         Gate::authorize('viewAny', Product::class);
 
@@ -139,6 +194,13 @@ class BatchController extends Controller
             ->latest('id')
             ->limit(25)
             ->get();
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'batch' => $batch,
+                'allocations' => $allocations,
+            ]);
+        }
 
         return Inertia::render('Grocery::Batch/Show', [
             'batch' => $batch,

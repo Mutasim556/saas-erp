@@ -5,7 +5,9 @@ namespace Modules\Grocery\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Business\Models\Shop;
@@ -34,14 +36,35 @@ class SalesPaymentController extends Controller
             : 10;
 
         $baseScope = SalePayment::query()->where('business_id', $business->id);
+        $confirmedReceipts = (float) (clone $baseScope)->where('posting_status', 'posted')->sum('net_total_retained');
+        $confirmedRefunds = 0.0;
+        if (Schema::hasTable('grocery_sales_returns')) {
+            $refundQuery = DB::table('grocery_sales_returns')->where('business_id', $business->id);
+            if (Schema::hasColumn('grocery_sales_returns', 'posting_status')) {
+                $refundQuery->where('posting_status', 'posted');
+            }
+            $confirmedRefunds = (float) $refundQuery->sum('cash_refund_amount');
+        }
+
         $stats = [
-            'net_received_total' => (string) (clone $baseScope)->where('posting_status', 'posted')->sum('net_total_retained'),
+            'net_received_total' => number_format($confirmedReceipts, 2, '.', ''),
             'cash_retained_total' => (string) (clone $baseScope)->where('posting_status', 'posted')->sum('net_cash_retained'),
             'electronic_retained_total' => (string) (clone $baseScope)->where('posting_status', 'posted')->sum('net_electronic_retained'),
+            'confirmed_refunds_total' => number_format($confirmedRefunds, 2, '.', ''),
+            'net_payment_cash_flow' => number_format($confirmedReceipts - $confirmedRefunds, 2, '.', ''),
             'confirmed_count' => (clone $baseScope)->where('confirmation_status', 'confirmed')->count(),
             'pending_count' => (clone $baseScope)->where('confirmation_status', 'pending_confirmation')->count(),
             'recovery_count' => (clone $baseScope)->where('posting_status', 'recovery_needed')->count(),
         ];
+
+        $methodBreakdown = DB::table('grocery_sale_payment_tenders as t')
+            ->join('grocery_sale_payments as p', 't.sale_payment_id', '=', 'p.id')
+            ->where('p.business_id', $business->id)
+            ->where('p.posting_status', 'posted')
+            ->selectRaw('t.method_name_snapshot as method_name, t.method_type_snapshot as method_type, COUNT(DISTINCT p.id) as tx_count, COALESCE(SUM(t.net_retained_amount), 0) as total_amount')
+            ->groupBy('t.method_name_snapshot', 't.method_type_snapshot')
+            ->orderByDesc('total_amount')
+            ->get();
 
         $query = $this->buildFilteredQuery($business->id, $request);
         $payments = $query
@@ -57,10 +80,28 @@ class SalesPaymentController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
+        if (Schema::hasTable('grocery_sales_returns')) {
+            $invoiceIds = $payments->getCollection()->pluck('sale_invoice_id')->filter()->unique()->values();
+            $refundsByInvoice = $invoiceIds->isNotEmpty()
+                ? DB::table('grocery_sales_returns')
+                    ->where('business_id', $business->id)
+                    ->whereIn('sale_invoice_id', $invoiceIds)
+                    ->selectRaw('sale_invoice_id, COALESCE(SUM(cash_refund_amount), 0) as total_refund')
+                    ->groupBy('sale_invoice_id')
+                    ->pluck('total_refund', 'sale_invoice_id')
+                : collect();
+
+            $payments->getCollection()->transform(function ($p) use ($refundsByInvoice) {
+                $p->refund_amount = (float) ($refundsByInvoice[$p->sale_invoice_id] ?? 0);
+                return $p;
+            });
+        }
+
         return Inertia::render('Grocery::SalesPayments/Index', [
             'business' => ['id' => $business->id, 'name' => $business->name],
             'payments' => $payments,
             'stats' => $stats,
+            'method_breakdown' => $methodBreakdown,
             'shops' => Shop::query()->where('business_id', $business->id)->orderBy('name')->get(['id', 'name', 'code']),
             'methods' => PaymentMethod::query()->where('business_id', $business->id)->orderBy('name')->get(['id', 'name', 'method_type']),
             'accounts' => FinancialAccount::query()->where('business_id', $business->id)->orderBy('name')->get(['id', 'name', 'account_type']),
@@ -188,5 +229,114 @@ class SalesPaymentController extends Controller
         }
 
         return $query;
+    }
+
+    public function reconciliation(Request $request): JsonResponse
+    {
+        Gate::authorize('viewAny', Product::class);
+        $business = $this->businessContext->resolve($request);
+
+        $payments = SalePayment::query()
+            ->where('business_id', $business->id)
+            ->withSum('tenders as tender_net_sum', 'net_retained_amount')
+            ->get(['id', 'payment_ref', 'net_total_retained', 'posting_status', 'confirmation_status']);
+
+        $checked = $payments->count();
+        $matched = 0;
+        $discrepancy = 0;
+        $recovery = 0;
+        $missingPosting = 0;
+
+        foreach ($payments as $p) {
+            if ($p->posting_status === 'recovery_needed') {
+                $recovery++;
+                continue;
+            }
+            if ($p->posting_status !== 'posted') {
+                $missingPosting++;
+                continue;
+            }
+            $diff = abs((float) $p->net_total_retained - (float) ($p->tender_net_sum ?? 0));
+            if ($diff > 0.01) {
+                $discrepancy++;
+            } else {
+                $matched++;
+            }
+        }
+
+        return response()->json([
+            'checked_count' => $checked,
+            'matched_count' => $matched,
+            'missing_posting_count' => $missingPosting,
+            'discrepancy_count' => $discrepancy,
+            'recovery_count' => $recovery,
+            'last_checked_at' => now('Asia/Dhaka')->format('d M Y, h:i A'),
+        ]);
+    }
+
+    public function reports(Request $request): Response
+    {
+        Gate::authorize('viewAny', Product::class);
+        $business = $this->businessContext->resolve($request);
+
+        $from = (string) $request->query('date_from', now('Asia/Dhaka')->startOfMonth()->toDateString());
+        $to = (string) $request->query('date_to', now('Asia/Dhaka')->endOfMonth()->toDateString());
+
+        $baseScope = SalePayment::query()
+            ->where('business_id', $business->id)
+            ->where('posting_status', 'posted')
+            ->whereBetween('payment_date', [$from, $to]);
+
+        $confirmedReceipts = (float) (clone $baseScope)->sum('net_total_retained');
+        $cashRetained = (float) (clone $baseScope)->sum('net_cash_retained');
+        $nonCashReceipts = (float) (clone $baseScope)->sum('net_electronic_retained');
+        $confirmedRefunds = 0.0;
+        if (Schema::hasTable('grocery_sales_returns')) {
+            $refundQuery = DB::table('grocery_sales_returns')
+                ->where('business_id', $business->id)
+                ->whereBetween('return_date', [$from, $to]);
+            if (Schema::hasColumn('grocery_sales_returns', 'posting_status')) {
+                $refundQuery->where('posting_status', 'posted');
+            }
+            $confirmedRefunds = (float) $refundQuery->sum('cash_refund_amount');
+        }
+
+        $byMethod = DB::table('grocery_sale_payment_tenders as t')
+            ->join('grocery_sale_payments as p', 't.sale_payment_id', '=', 'p.id')
+            ->where('p.business_id', $business->id)
+            ->where('p.posting_status', 'posted')
+            ->whereBetween('p.payment_date', [$from, $to])
+            ->selectRaw('t.method_name_snapshot as method_name, t.method_type_snapshot as method_type, COUNT(DISTINCT p.id) as tx_count, COALESCE(SUM(t.tendered_amount), 0) as tendered, COALESCE(SUM(t.cash_change_amount), 0) as change_returned, COALESCE(SUM(t.net_retained_amount), 0) as net_retained')
+            ->groupBy('t.method_name_snapshot', 't.method_type_snapshot')
+            ->orderByDesc('net_retained')
+            ->get();
+
+        $byAccount = DB::table('grocery_sale_payment_tenders as t')
+            ->join('grocery_sale_payments as p', 't.sale_payment_id', '=', 'p.id')
+            ->where('p.business_id', $business->id)
+            ->where('p.posting_status', 'posted')
+            ->whereBetween('p.payment_date', [$from, $to])
+            ->selectRaw('COALESCE(t.account_name_snapshot, "Unassigned") as account_name, COUNT(DISTINCT p.id) as tx_count, COALESCE(SUM(t.net_retained_amount), 0) as net_retained')
+            ->groupBy('t.account_name_snapshot')
+            ->orderByDesc('net_retained')
+            ->get();
+
+        return Inertia::render('Grocery::SalesPayments/Reports', [
+            'business' => ['id' => $business->id, 'name' => $business->name],
+            'summary' => [
+                'confirmed_receipts' => $confirmedReceipts,
+                'cash_retained' => $cashRetained,
+                'non_cash_receipts' => $nonCashReceipts,
+                'confirmed_refunds' => $confirmedRefunds,
+                'net_cash_flow' => $confirmedReceipts - $confirmedRefunds,
+                'tx_count' => (clone $baseScope)->count(),
+            ],
+            'byMethod' => $byMethod,
+            'byAccount' => $byAccount,
+            'filters' => [
+                'date_from' => $from,
+                'date_to' => $to,
+            ],
+        ]);
     }
 }

@@ -16,7 +16,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 export default function BatchCreate({ variants, nextBatchCode }: Props) {
     const { data, setData, post, processing, errors } = useForm<BatchFormData>({
-        variant_id: variants[0]?.id ? String(variants[0].id) : '',
+        variant_id: '',
         manufacturer_batch_number: '',
         manufacturing_date: '',
         expiry_date: '',
