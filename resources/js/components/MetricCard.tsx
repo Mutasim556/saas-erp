@@ -77,12 +77,15 @@ function useCountUpValue(rawValue: string | number, duration = 500): string {
 }
 
 export interface MetricCardProps {
-    title: string;
+    title?: string;
+    label?: string;
     value: string | number;
     subtitle?: string;
+    description?: string;
+    sublabel?: string;
     icon: LucideIcon;
     color?: MetricCardColor;
-    variant?: MetricCardVariant;
+    variant?: MetricCardVariant | MetricCardColor;
     index?: number;
     onClick?: () => void;
     active?: boolean;
@@ -91,16 +94,23 @@ export interface MetricCardProps {
 
 export function MetricCard({
     title,
+    label,
     value,
-    subtitle = 'Overview',
+    subtitle,
+    description,
+    sublabel,
     icon: Icon,
-    color = 'emerald',
+    color,
     variant = 'premium',
     index = 0,
     onClick,
     active = false,
     className,
 }: MetricCardProps) {
+    const resolvedTitle = title ?? label ?? '';
+    const resolvedSubtitle = subtitle ?? description ?? sublabel ?? 'Overview';
+    const isVariantColor = variant in GRADIENTS;
+    const resolvedColor: MetricCardColor = color ?? (isVariantColor ? (variant as MetricCardColor) : 'emerald');
     const animatedValue = useCountUpValue(value, 500);
     const hasMountedRef = useRef(false);
     const [shouldAnimateEntrance] = useState(() => {
@@ -116,7 +126,7 @@ export function MetricCard({
         <Comp
             {...(isClickable ? { type: 'button' as const, onClick } : {})}
             style={{
-                background: GRADIENTS[color],
+                background: GRADIENTS[resolvedColor],
                 ...(shouldAnimateEntrance ? { animationDelay: `${Math.min(index, 8) * 50}ms` } : {}),
             }}
             className={cn(
@@ -143,7 +153,7 @@ export function MetricCard({
             )}
 
             <div className="relative z-10 flex items-start justify-between gap-2.5">
-                <span className="text-[13px] font-medium leading-snug text-white/95">{title}</span>
+                <span className="text-[13px] font-medium leading-snug text-white/95">{resolvedTitle}</span>
                 <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/18 transition-transform duration-150 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
                     <Icon className="size-4 text-white" aria-hidden="true" />
                 </div>
@@ -154,7 +164,7 @@ export function MetricCard({
             </div>
 
             <div className="relative z-10 mt-1 flex items-center justify-between gap-2 text-[11.5px] text-white/85">
-                <span className="truncate">{subtitle}</span>
+                <span className="truncate">{resolvedSubtitle}</span>
                 {active && (
                     <span className="rounded bg-white/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase">
                         Active

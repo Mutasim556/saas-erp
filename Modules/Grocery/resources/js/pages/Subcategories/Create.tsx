@@ -13,9 +13,9 @@ interface ParentOption {
     name_bn: string | null;
 }
 
-interface SubcategoryCreateForm extends CategoryFormData {
+type SubcategoryCreateForm = CategoryFormData & {
     parent_id: string;
-}
+};
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Grocery', href: '/grocery' },
@@ -86,7 +86,7 @@ export default function SubcategoriesCreate({
 
                 <CategoryForm
                     data={data}
-                    setData={(k, v) => setData(k, v)}
+                    setData={(k, v) => setData(k, v as SubcategoryCreateForm[typeof k])}
                     errors={errors}
                     processing={processing}
                     submitLabel="Create Subcategory"

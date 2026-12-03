@@ -99,6 +99,7 @@ interface Props {
         items: any[];
         tax_summary_json: any[];
     } | null;
+    resumedHeldSale?: any;
 }
 
 function playBeep(type: 'success' | 'error') {
@@ -201,7 +202,7 @@ export default function PosIndex({
         if (cart.length === 0 || holdingSale) return;
         setHoldingSale(true);
         try {
-            const selectedCust = customers.find((c) => c.id === customerId);
+            const selectedCust = customers.find((c) => String(c.id) === String(customerId));
             await axios.post('/grocery/pos/held-sales', {
                 held_sale_id: activeHeldSaleId,
                 warehouse_id: warehouse?.id ?? null,

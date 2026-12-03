@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 import { chromium } from 'playwright-core';
 
 const BASE_URL = 'http://127.0.0.1:8000';

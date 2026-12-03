@@ -82,7 +82,7 @@ export default function StockTransferCreate({
                 referenceNumber={nextNumber}
                 data={data}
                 setData={setData}
-                errors={errors}
+                errors={errors as Record<string, string>}
                 processing={processing}
                 warehouses={warehouses}
                 variants={variants}

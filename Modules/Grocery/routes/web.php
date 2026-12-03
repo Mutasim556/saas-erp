@@ -670,5 +670,111 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
             Route::post('/{stockCount}/complete', [\Modules\Grocery\Http\Controllers\StockCountController::class, 'complete'])->name('complete');
             Route::get('/{stockCount}/pdf', [\Modules\Grocery\Http\Controllers\StockCountController::class, 'pdf'])->name('pdf');
         });
+
+        Route::prefix('grocery/cogs')->name('grocery.cogs.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\CogsController::class, 'workspace'])->defaults('tab', 'overview')->name('index');
+            Route::get('/ledger', [\Modules\Grocery\Http\Controllers\CogsController::class, 'workspace'])->defaults('tab', 'ledger')->name('ledger');
+            Route::get('/product-cost-history', [\Modules\Grocery\Http\Controllers\CogsController::class, 'workspace'])->defaults('tab', 'product-history')->name('product-cost-history');
+            Route::get('/cost-layers', [\Modules\Grocery\Http\Controllers\CogsController::class, 'workspace'])->defaults('tab', 'cost-layers')->name('cost-layers');
+            Route::get('/landed-costs', [\Modules\Grocery\Http\Controllers\CogsController::class, 'workspace'])->defaults('tab', 'landed-costs')->name('landed-costs');
+            Route::get('/returns', [\Modules\Grocery\Http\Controllers\CogsController::class, 'workspace'])->defaults('tab', 'returns')->name('returns');
+            Route::get('/reconciliation', [\Modules\Grocery\Http\Controllers\CogsController::class, 'workspace'])->defaults('tab', 'reconciliation')->name('reconciliation');
+            Route::get('/reports', [\Modules\Grocery\Http\Controllers\CogsController::class, 'workspace'])->defaults('tab', 'reports')->name('reports');
+            Route::get('/settings', [\Modules\Grocery\Http\Controllers\CogsController::class, 'workspace'])->defaults('tab', 'settings')->name('settings');
+            Route::get('/export', [\Modules\Grocery\Http\Controllers\CogsController::class, 'export'])->name('export');
+            Route::get('/pdf', [\Modules\Grocery\Http\Controllers\CogsController::class, 'pdf'])->name('pdf');
+        });
+
+        Route::prefix('grocery/profitability')->name('grocery.profitability.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\ProfitabilityController::class, 'workspace'])->defaults('tab', 'overview')->name('index');
+            Route::get('/products', [\Modules\Grocery\Http\Controllers\ProfitabilityController::class, 'workspace'])->defaults('tab', 'products')->name('products');
+            Route::get('/categories', [\Modules\Grocery\Http\Controllers\ProfitabilityController::class, 'workspace'])->defaults('tab', 'categories')->name('categories');
+            Route::get('/shops', [\Modules\Grocery\Http\Controllers\ProfitabilityController::class, 'workspace'])->defaults('tab', 'shops')->name('shops');
+            Route::get('/margins', [\Modules\Grocery\Http\Controllers\ProfitabilityController::class, 'workspace'])->defaults('tab', 'margins')->name('margins');
+            Route::get('/discounts', [\Modules\Grocery\Http\Controllers\ProfitabilityController::class, 'workspace'])->defaults('tab', 'discounts')->name('discounts');
+            Route::get('/returns', [\Modules\Grocery\Http\Controllers\ProfitabilityController::class, 'workspace'])->defaults('tab', 'returns')->name('returns');
+            Route::get('/reports', [\Modules\Grocery\Http\Controllers\ProfitabilityController::class, 'workspace'])->defaults('tab', 'reports')->name('reports');
+            Route::get('/settings', [\Modules\Grocery\Http\Controllers\ProfitabilityController::class, 'workspace'])->defaults('tab', 'settings')->name('settings');
+            Route::get('/export', [\Modules\Grocery\Http\Controllers\ProfitabilityController::class, 'export'])->name('export');
+            Route::get('/pdf', [\Modules\Grocery\Http\Controllers\ProfitabilityController::class, 'pdf'])->name('pdf');
+        });
+
+        Route::prefix('grocery/profit-loss')->name('grocery.profit-loss.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\ProfitLossController::class, 'workspace'])->defaults('tab', 'overview')->name('index');
+            Route::get('/statement', [\Modules\Grocery\Http\Controllers\ProfitLossController::class, 'workspace'])->defaults('tab', 'statement')->name('statement');
+            Route::get('/expenses', [\Modules\Grocery\Http\Controllers\ProfitLossController::class, 'workspace'])->defaults('tab', 'expenses')->name('expenses');
+            Route::get('/other-income-expenses', [\Modules\Grocery\Http\Controllers\ProfitLossController::class, 'workspace'])->defaults('tab', 'other-income-expenses')->name('other-income-expenses');
+            Route::get('/inventory-losses', [\Modules\Grocery\Http\Controllers\ProfitLossController::class, 'workspace'])->defaults('tab', 'inventory-losses')->name('inventory-losses');
+            Route::get('/shops', [\Modules\Grocery\Http\Controllers\ProfitLossController::class, 'workspace'])->defaults('tab', 'shops')->name('shops');
+            Route::get('/comparison', [\Modules\Grocery\Http\Controllers\ProfitLossController::class, 'workspace'])->defaults('tab', 'comparison')->name('comparison');
+            Route::get('/reports', [\Modules\Grocery\Http\Controllers\ProfitLossController::class, 'workspace'])->defaults('tab', 'reports')->name('reports');
+            Route::get('/reconciliation', [\Modules\Grocery\Http\Controllers\ProfitLossController::class, 'workspace'])->defaults('tab', 'reconciliation')->name('reconciliation');
+            Route::get('/settings', [\Modules\Grocery\Http\Controllers\ProfitLossController::class, 'workspace'])->defaults('tab', 'settings')->name('settings');
+            Route::get('/export', [\Modules\Grocery\Http\Controllers\ProfitLossController::class, 'export'])->name('export');
+            Route::get('/pdf', [\Modules\Grocery\Http\Controllers\ProfitLossController::class, 'pdf'])->name('pdf');
+        });
+
+        Route::prefix('grocery/financial-closing')->name('grocery.financial-closing.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\FinancialClosingController::class, 'workspace'])->defaults('tab', 'overview')->name('index');
+            Route::get('/daily', [\Modules\Grocery\Http\Controllers\FinancialClosingController::class, 'workspace'])->defaults('tab', 'daily')->name('daily');
+            Route::get('/monthly', [\Modules\Grocery\Http\Controllers\FinancialClosingController::class, 'workspace'])->defaults('tab', 'monthly')->name('monthly');
+            Route::get('/annual', [\Modules\Grocery\Http\Controllers\FinancialClosingController::class, 'workspace'])->defaults('tab', 'annual')->name('annual');
+            Route::get('/periods', [\Modules\Grocery\Http\Controllers\FinancialClosingController::class, 'workspace'])->defaults('tab', 'periods')->name('periods');
+            Route::get('/history', [\Modules\Grocery\Http\Controllers\FinancialClosingController::class, 'workspace'])->defaults('tab', 'history')->name('history');
+            Route::get('/reconciliation', [\Modules\Grocery\Http\Controllers\FinancialClosingController::class, 'workspace'])->defaults('tab', 'reconciliation')->name('reconciliation');
+            Route::get('/reports', [\Modules\Grocery\Http\Controllers\FinancialClosingController::class, 'workspace'])->defaults('tab', 'reports')->name('reports');
+            Route::get('/settings', [\Modules\Grocery\Http\Controllers\FinancialClosingController::class, 'workspace'])->defaults('tab', 'settings')->name('settings');
+            Route::post('/periods', [\Modules\Grocery\Http\Controllers\FinancialClosingController::class, 'storePeriod'])->name('periods.store');
+            Route::post('/periods/{id}/close', [\Modules\Grocery\Http\Controllers\FinancialClosingController::class, 'close'])->name('periods.close');
+            Route::post('/periods/{id}/reopen', [\Modules\Grocery\Http\Controllers\FinancialClosingController::class, 'reopen'])->name('periods.reopen');
+            Route::get('/periods/{id}/pdf', [\Modules\Grocery\Http\Controllers\FinancialClosingController::class, 'pdf'])->name('periods.pdf');
+        });
+
+        Route::prefix('grocery/financial-position')->name('grocery.financial-position.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\FinancialPositionController::class, 'workspace'])->defaults('tab', 'overview')->name('index');
+            Route::get('/assets', [\Modules\Grocery\Http\Controllers\FinancialPositionController::class, 'workspace'])->defaults('tab', 'assets')->name('assets');
+            Route::get('/liabilities', [\Modules\Grocery\Http\Controllers\FinancialPositionController::class, 'workspace'])->defaults('tab', 'liabilities')->name('liabilities');
+            Route::get('/working-capital', [\Modules\Grocery\Http\Controllers\FinancialPositionController::class, 'workspace'])->defaults('tab', 'working-capital')->name('working-capital');
+            Route::get('/obligations', [\Modules\Grocery\Http\Controllers\FinancialPositionController::class, 'workspace'])->defaults('tab', 'obligations')->name('obligations');
+            Route::get('/equity', [\Modules\Grocery\Http\Controllers\FinancialPositionController::class, 'workspace'])->defaults('tab', 'equity')->name('equity');
+            Route::get('/statement', [\Modules\Grocery\Http\Controllers\FinancialPositionController::class, 'workspace'])->defaults('tab', 'statement')->name('statement');
+            Route::get('/history', [\Modules\Grocery\Http\Controllers\FinancialPositionController::class, 'workspace'])->defaults('tab', 'history')->name('history');
+            Route::get('/reconciliation', [\Modules\Grocery\Http\Controllers\FinancialPositionController::class, 'workspace'])->defaults('tab', 'reconciliation')->name('reconciliation');
+            Route::get('/reports', [\Modules\Grocery\Http\Controllers\FinancialPositionController::class, 'workspace'])->defaults('tab', 'reports')->name('reports');
+            Route::get('/settings', [\Modules\Grocery\Http\Controllers\FinancialPositionController::class, 'workspace'])->defaults('tab', 'settings')->name('settings');
+            Route::get('/export', [\Modules\Grocery\Http\Controllers\FinancialPositionController::class, 'export'])->name('export');
+            Route::get('/pdf', [\Modules\Grocery\Http\Controllers\FinancialPositionController::class, 'pdf'])->name('pdf');
+        });
+
+        Route::prefix('grocery/cash-flow')->name('grocery.cash-flow.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\CashFlowController::class, 'workspace'])->defaults('tab', 'overview')->name('index');
+            Route::get('/statement', [\Modules\Grocery\Http\Controllers\CashFlowController::class, 'workspace'])->defaults('tab', 'statement')->name('statement');
+            Route::get('/inflows', [\Modules\Grocery\Http\Controllers\CashFlowController::class, 'workspace'])->defaults('tab', 'inflows')->name('inflows');
+            Route::get('/outflows', [\Modules\Grocery\Http\Controllers\CashFlowController::class, 'workspace'])->defaults('tab', 'outflows')->name('outflows');
+            Route::get('/operating', [\Modules\Grocery\Http\Controllers\CashFlowController::class, 'workspace'])->defaults('tab', 'operating')->name('operating');
+            Route::get('/investing', [\Modules\Grocery\Http\Controllers\CashFlowController::class, 'workspace'])->defaults('tab', 'investing')->name('investing');
+            Route::get('/financing', [\Modules\Grocery\Http\Controllers\CashFlowController::class, 'workspace'])->defaults('tab', 'financing')->name('financing');
+            Route::get('/forecast', [\Modules\Grocery\Http\Controllers\CashFlowController::class, 'workspace'])->defaults('tab', 'forecast')->name('forecast');
+            Route::get('/profit-comparison', [\Modules\Grocery\Http\Controllers\CashFlowController::class, 'workspace'])->defaults('tab', 'profit-comparison')->name('profit-comparison');
+            Route::get('/financial-summary', [\Modules\Grocery\Http\Controllers\CashFlowController::class, 'workspace'])->defaults('tab', 'financial-summary')->name('financial-summary');
+            Route::get('/reconciliation', [\Modules\Grocery\Http\Controllers\CashFlowController::class, 'workspace'])->defaults('tab', 'reconciliation')->name('reconciliation');
+            Route::get('/reports', [\Modules\Grocery\Http\Controllers\CashFlowController::class, 'workspace'])->defaults('tab', 'reports')->name('reports');
+            Route::get('/settings', [\Modules\Grocery\Http\Controllers\CashFlowController::class, 'workspace'])->defaults('tab', 'settings')->name('settings');
+            Route::get('/export', [\Modules\Grocery\Http\Controllers\CashFlowController::class, 'export'])->name('export');
+            Route::get('/pdf', [\Modules\Grocery\Http\Controllers\CashFlowController::class, 'pdf'])->name('pdf');
+        });
+
+        Route::get('grocery', fn () => redirect()->route('grocery.dashboard.index'));
+
+        Route::prefix('grocery/dashboard')->name('grocery.dashboard.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\ExecutiveDashboardController::class, 'workspace'])->defaults('tab', 'overview')->name('index');
+            Route::get('/overview', [\Modules\Grocery\Http\Controllers\ExecutiveDashboardController::class, 'workspace'])->defaults('tab', 'overview')->name('overview');
+            Route::get('/sales', [\Modules\Grocery\Http\Controllers\ExecutiveDashboardController::class, 'workspace'])->defaults('tab', 'sales')->name('sales');
+            Route::get('/inventory', [\Modules\Grocery\Http\Controllers\ExecutiveDashboardController::class, 'workspace'])->defaults('tab', 'inventory')->name('inventory');
+            Route::get('/finance', [\Modules\Grocery\Http\Controllers\ExecutiveDashboardController::class, 'workspace'])->defaults('tab', 'finance')->name('finance');
+            Route::get('/alerts', [\Modules\Grocery\Http\Controllers\ExecutiveDashboardController::class, 'workspace'])->defaults('tab', 'alerts')->name('alerts');
+            Route::get('/settings', [\Modules\Grocery\Http\Controllers\ExecutiveDashboardController::class, 'workspace'])->defaults('tab', 'settings')->name('settings');
+            Route::get('/pdf', [\Modules\Grocery\Http\Controllers\ExecutiveDashboardController::class, 'pdf'])->name('pdf');
+        });
     });
 });

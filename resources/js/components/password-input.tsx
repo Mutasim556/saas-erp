@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { Eye, EyeOff } from 'lucide-react';
 import { forwardRef, useState } from 'react';
 
-export interface PasswordInputProps extends Omit<React.ComponentProps<'input'>, 'type'> {}
+export type PasswordInputProps = Omit<React.ComponentProps<'input'>, 'type'>;
 
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(({ className, ...props }, ref) => {
     const [visible, setVisible] = useState(false);

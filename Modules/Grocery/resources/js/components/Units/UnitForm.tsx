@@ -28,7 +28,7 @@ export interface UnitTypeOption {
     default_precision: number;
 }
 
-export interface UnitFormData {
+export type UnitFormData = {
     name: string;
     name_bn: string;
     short_name: string;
@@ -42,7 +42,7 @@ export interface UnitFormData {
     color: string;
     status: string;
     sort_order: number;
-}
+};
 
 interface UnitFormProps {
     data: UnitFormData;

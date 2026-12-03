@@ -111,7 +111,7 @@ export default function TaxSettingsIndex({
         rate: '5',
         effective_from: '',
         official_reference: '',
-        requires_compliance_review: false,
+        requires_compliance_review: false as boolean,
         description: '',
         status: 'active',
         reason: '',
@@ -258,7 +258,6 @@ export default function TaxSettingsIndex({
 
     return (
         <AppLayout
-            shellConfig={groceryShellConfig}
             breadcrumbs={[
                 { title: 'Grocery', href: '/grocery' },
                 { title: 'Tax & VAT Settings', href: '/grocery/settings/tax' },

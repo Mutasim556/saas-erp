@@ -340,6 +340,7 @@ export default function ValuationIndex({
 
                 {tab === 'overview' && (
                     <DataTable
+                        tableId="grocery_valuation_overview"
                         columns={overviewColumns}
                         data={balances}
                         getRowId={(row) => String(row.id)}
@@ -350,6 +351,7 @@ export default function ValuationIndex({
 
                 {tab === 'layers' && (
                     <DataTable
+                        tableId="grocery_valuation_layers"
                         columns={layerColumns}
                         data={layers}
                         getRowId={(row) => String(row.id)}
@@ -358,6 +360,7 @@ export default function ValuationIndex({
 
                 {tab === 'ledger' && (
                     <DataTable
+                        tableId="grocery_valuation_ledger"
                         columns={ledgerColumns}
                         data={movements}
                         getRowId={(row) => String(row.id)}

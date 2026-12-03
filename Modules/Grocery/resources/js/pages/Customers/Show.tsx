@@ -53,7 +53,7 @@ export default function CustomerShow({
         designation: '',
         mobile: '',
         email: '',
-        is_primary: false,
+        is_primary: false as boolean,
     });
 
     const addressForm = useForm({
@@ -64,7 +64,7 @@ export default function CustomerShow({
         area: '',
         postal_code: '',
         address_line: '',
-        is_primary: false,
+        is_primary: false as boolean,
     });
 
     const docForm = useForm<{ title: string; document_type: string; file: File | null }>({

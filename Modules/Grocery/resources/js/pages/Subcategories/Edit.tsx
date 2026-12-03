@@ -28,9 +28,9 @@ interface SubcategoryEditProps {
     parents: ParentOption[];
 }
 
-interface SubcategoryEditForm extends CategoryFormData {
+type SubcategoryEditForm = CategoryFormData & {
     parent_id: string;
-}
+};
 
 export default function SubcategoriesEdit({ subcategory, parents }: SubcategoryEditProps) {
     const breadcrumbs: BreadcrumbItem[] = [
@@ -94,7 +94,7 @@ export default function SubcategoriesEdit({ subcategory, parents }: SubcategoryE
 
                 <CategoryForm
                     data={data}
-                    setData={(k, v) => setData(k, v)}
+                    setData={(k, v) => setData(k, v as SubcategoryEditForm[typeof k])}
                     errors={errors}
                     processing={processing}
                     submitLabel="Save Changes"

@@ -25,16 +25,21 @@ import type { DataTableFacetConfig, TableDensity } from './types';
 import { useTablePreferences } from './useTablePreferences';
 
 export interface DataTableProps<TData> {
-    tableId: string;
+    tableId?: string;
     columns: ColumnDef<TData, any>[];
     data: TData[];
-    getRowId?: (row: TData, index: number) => string;
+    getRowId?: (row: NoInfer<TData>, index: number) => string;
 
     // Server-side mode
     manualPagination?: boolean;
     paginationMeta?: PaginationMeta;
     onPageChange?: (page: number) => void;
     onPerPageChange?: (perPage: number) => void;
+    onPaginationChange?: (pageIndex: number, pageSize: number) => void;
+    pageCount?: number;
+    pageIndex?: number;
+    pageSize?: number;
+    totalRecords?: number;
 
     manualSorting?: boolean;
     sorting?: SortingState;
@@ -54,9 +59,11 @@ export interface DataTableProps<TData> {
     bulkActions?: React.ReactNode;
     enableColumnResizing?: boolean;
     defaultColumnPinning?: ColumnPinningState;
+    defaultColumnVisibility?: Record<string, boolean>;
     defaultDensity?: TableDensity;
     activeRowId?: string | number | null;
-    renderSubComponent?: (props: { row: Row<TData> }) => React.ReactNode;
+    onRowClick?: (row: NoInfer<TData>) => void;
+    renderSubComponent?: (props: { row: Row<NoInfer<TData>> }) => React.ReactNode;
     footerRow?: React.ReactNode;
 
     // States
@@ -74,7 +81,7 @@ const densityCellClass: Record<TableDensity, string> = {
 };
 
 export function DataTable<TData>({
-    tableId,
+    tableId = 'erp_data_table',
     columns,
     data,
     getRowId,

@@ -14,6 +14,7 @@ export type PrintableDocumentType =
     | 'sales_return'
     | 'sales_return_refund'
     | 'customer_collection'
+    | 'held_sale'
     | 'test_print';
 
 interface DocumentPrintDialogProps {

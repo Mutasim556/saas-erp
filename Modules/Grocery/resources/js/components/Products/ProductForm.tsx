@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ProductConfigurationPreview, type UnitOption } from './ProductConfigurationPreview';
 import { ProductTypeSelector, type ProductTypeValue } from './ProductTypeSelector';
 
-export interface ProductUnitRow {
+export type ProductUnitRow = {
     unit_id: string;
     numerator: string;
     denominator: string;
@@ -20,7 +20,7 @@ export interface ProductUnitRow {
     is_default_sales_unit: boolean;
 }
 
-export interface ProductFormData {
+export type ProductFormData = {
     name: string;
     name_bn: string;
     code: string;
@@ -40,7 +40,7 @@ export interface ProductFormData {
     tax_profile_id?: string;
     tax_inclusion_override?: string;
     product_units: ProductUnitRow[];
-}
+};
 
 interface CategoryOption {
     id: number;

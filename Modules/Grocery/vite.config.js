@@ -4,6 +4,8 @@ import { readdirSync, statSync } from 'fs';
 import { join,relative,dirname } from 'path';
 import { fileURLToPath } from 'url';
 
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
 export default defineConfig({
     build: {
         outDir: '../../public/build-grocery',
