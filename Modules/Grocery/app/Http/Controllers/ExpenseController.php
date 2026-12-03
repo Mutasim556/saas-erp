@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Modules\Grocery\Models\Expense;
 use Modules\Grocery\Models\ExpenseCategory;
+use Modules\Grocery\Models\ExpenseTemplate;
 use Modules\Grocery\Models\Shop;
 use Modules\Grocery\Models\Warehouse;
 use Modules\Grocery\Services\ExpenseService;
@@ -580,5 +581,284 @@ class ExpenseController extends Controller
                 'to' => $to,
             ],
         ]);
+    }
+
+    public function dailyRegister(Request $request)
+    {
+        $businessId = $this->resolveBusinessId($request);
+        $this->expenseService->seedDefaultCategories($businessId, Auth::id());
+
+        $date = (string) $request->input('date', now('Asia/Dhaka')->toDateString());
+
+        $query = Expense::query()
+            ->where('business_id', $businessId)
+            ->whereDate('expense_date', $date)
+            ->with(['shop', 'warehouse', 'payments'])
+            ->latest('id');
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $query->where(function ($q) use ($search) {
+                $q->where('expense_ref', 'like', "%{$search}%")
+                    ->orWhere('title', 'like', "%{$search}%")
+                    ->orWhere('payee_name', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('payment_status') && $request->input('payment_status') !== 'all') {
+            $query->where('payment_status', $request->input('payment_status'));
+        }
+
+        if ($request->filled('status') && $request->input('status') !== 'all') {
+            $query->where('status', $request->input('status'));
+        }
+
+        $expenses = $query->paginate((int) $request->input('per_page', 10))->withQueryString();
+
+        $recognizedToday = (float) Expense::query()
+            ->where('business_id', $businessId)
+            ->where('status', 'posted')
+            ->whereDate('expense_date', $date)
+            ->sum('total_amount');
+
+        $paymentsToday = DB::table('grocery_expense_payments')
+            ->where('business_id', $businessId)
+            ->whereDate('payment_date', $date);
+
+        $confirmedPaymentsToday = (float) (clone $paymentsToday)->sum('amount');
+        $cashPaidToday = (float) (clone $paymentsToday)->where('payment_method', 'cash')->sum('amount');
+        $nonCashPaidToday = (float) (clone $paymentsToday)->where('payment_method', '!=', 'cash')->sum('amount');
+
+        $outstandingBalance = (float) Expense::query()
+            ->where('business_id', $businessId)
+            ->where('status', 'posted')
+            ->sum('outstanding_amount');
+
+        $pendingApproval = Expense::query()
+            ->where('business_id', $businessId)
+            ->where('status', 'submitted')
+            ->count();
+
+        $categories = ExpenseCategory::query()
+            ->where('business_id', $businessId)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'name_bn', 'code', 'classification', 'color', 'requires_approval', 'requires_attachment']);
+
+        $shops = DB::table('shops')
+            ->where('business_id', $businessId)
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $accounts = DB::table('grocery_financial_accounts')
+            ->where('business_id', $businessId)
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get(['id', 'name', 'account_type', 'current_balance']);
+
+        return Inertia::render('Grocery::Expenses/DailyRegister', [
+            'selectedDate' => $date,
+            'expenses' => $expenses,
+            'kpis' => [
+                'recognizedToday' => $recognizedToday,
+                'confirmedPaymentsToday' => $confirmedPaymentsToday,
+                'cashPaidToday' => $cashPaidToday,
+                'nonCashPaidToday' => $nonCashPaidToday,
+                'outstandingBalance' => $outstandingBalance,
+                'pendingApproval' => $pendingApproval,
+            ],
+            'categories' => $categories,
+            'shops' => $shops,
+            'accounts' => $accounts,
+            'filters' => [
+                'date' => $date,
+                'search' => (string) $request->input('search', ''),
+                'payment_status' => (string) $request->input('payment_status', 'all'),
+                'status' => (string) $request->input('status', 'all'),
+            ],
+        ]);
+    }
+
+    public function dailyStatement(Request $request)
+    {
+        $businessId = $this->resolveBusinessId($request);
+        $date = (string) $request->input('date', now('Asia/Dhaka')->toDateString());
+
+        $recognizedExpenses = Expense::query()
+            ->where('business_id', $businessId)
+            ->where('status', 'posted')
+            ->whereDate('expense_date', $date)
+            ->get(['id', 'expense_ref', 'title', 'payee_name', 'total_amount', 'paid_amount', 'outstanding_amount']);
+
+        $confirmedPayments = DB::table('grocery_expense_payments as p')
+            ->join('grocery_expenses as e', 'p.expense_id', '=', 'e.id')
+            ->where('p.business_id', $businessId)
+            ->whereDate('p.payment_date', $date)
+            ->select('p.payment_ref', 'e.expense_ref', 'p.payment_method', 'p.amount')
+            ->get();
+
+        return response()->json([
+            'date' => $date,
+            'recognized_total' => (float) $recognizedExpenses->sum('total_amount'),
+            'payments_total' => (float) $confirmedPayments->sum('amount'),
+            'recognized_expenses' => $recognizedExpenses,
+            'confirmed_payments' => $confirmedPayments,
+            'generated_at' => now('Asia/Dhaka')->format('d M Y, h:i A'),
+        ]);
+    }
+
+    public function reconciliation(Request $request)
+    {
+        $businessId = $this->resolveBusinessId($request);
+
+        $expenses = Expense::query()
+            ->where('business_id', $businessId)
+            ->where('status', 'posted')
+            ->withSum('lines as lines_sum', 'line_total')
+            ->withSum('payments as payments_sum', 'amount')
+            ->get(['id', 'expense_ref', 'total_amount', 'paid_amount', 'outstanding_amount']);
+
+        $checked = $expenses->count();
+        $matched = 0;
+        $discrepancies = 0;
+
+        foreach ($expenses as $e) {
+            $lineDiff = abs((float) $e->total_amount - (float) ($e->lines_sum ?? 0));
+            $payDiff = abs((float) $e->paid_amount - (float) ($e->payments_sum ?? 0));
+            if ($lineDiff > 0.01 || $payDiff > 0.01) {
+                $discrepancies++;
+            } else {
+                $matched++;
+            }
+        }
+
+        return response()->json([
+            'status' => $checked === 0 ? 'Not Evaluated' : ($discrepancies > 0 ? 'Discrepancy Detected' : 'Consistent'),
+            'checked_count' => $checked,
+            'matched_count' => $matched,
+            'discrepancy_count' => $discrepancies,
+            'checked_at' => now('Asia/Dhaka')->format('d M Y, h:i A'),
+        ]);
+    }
+
+    public function templates(Request $request)
+    {
+        $businessId = $this->resolveBusinessId($request);
+        $this->expenseService->seedDefaultCategories($businessId, Auth::id());
+
+        $query = ExpenseTemplate::query()
+            ->where('business_id', $businessId)
+            ->with('category:id,name,code');
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        if ($request->filled('status') && $request->input('status') !== 'all') {
+            $query->where('is_active', $request->input('status') === 'active');
+        }
+
+        $templates = $query->orderBy('name')->get();
+        $all = ExpenseTemplate::query()->where('business_id', $businessId)->get(['id', 'is_active', 'usage_count']);
+
+        return Inertia::render('Grocery::Expenses/Templates', [
+            'templates' => $templates,
+            'kpis' => [
+                'total' => $all->count(),
+                'active' => $all->where('is_active', true)->count(),
+                'frequentlyUsed' => $all->where('usage_count', '>', 0)->count(),
+                'inactive' => $all->where('is_active', false)->count(),
+            ],
+            'categories' => ExpenseCategory::query()
+                ->where('business_id', $businessId)
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'code']),
+            'filters' => [
+                'search' => (string) $request->input('search', ''),
+                'status' => (string) $request->input('status', 'all'),
+            ],
+        ]);
+    }
+
+    public function storeTemplate(Request $request)
+    {
+        $businessId = $this->resolveBusinessId($request);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:150',
+            'description' => 'nullable|string|max:500',
+            'description_bn' => 'nullable|string|max:255',
+            'category_id' => 'required|integer|exists:grocery_expense_categories,id',
+            'suggested_amount' => 'nullable|numeric|min:0',
+            'amount_type' => 'nullable|in:fixed,variable',
+            'payee_name' => 'nullable|string|max:150',
+            'preferred_payment_method' => 'nullable|string|max:40',
+            'suggested_frequency' => 'nullable|string|max:40',
+            'requires_attachment' => 'boolean',
+            'is_active' => 'boolean',
+        ]);
+
+        ExpenseTemplate::create([
+            'business_id' => $businessId,
+            'name' => $validated['name'],
+            'description' => $validated['description'] ?? null,
+            'description_bn' => $validated['description_bn'] ?? null,
+            'category_id' => $validated['category_id'],
+            'suggested_amount' => $validated['suggested_amount'] ?? null,
+            'amount_type' => $validated['amount_type'] ?? 'variable',
+            'payee_name' => $validated['payee_name'] ?? null,
+            'preferred_payment_method' => $validated['preferred_payment_method'] ?? null,
+            'suggested_frequency' => $validated['suggested_frequency'] ?? null,
+            'requires_attachment' => (bool) ($validated['requires_attachment'] ?? false),
+            'is_active' => (bool) ($validated['is_active'] ?? true),
+            'created_by' => Auth::id(),
+        ]);
+
+        return back()->with('success', 'Expense template created.');
+    }
+
+    public function updateTemplate(Request $request, int $id)
+    {
+        $businessId = $this->resolveBusinessId($request);
+        $template = ExpenseTemplate::query()->where('business_id', $businessId)->findOrFail($id);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:150',
+            'description' => 'nullable|string|max:500',
+            'description_bn' => 'nullable|string|max:255',
+            'category_id' => 'required|integer|exists:grocery_expense_categories,id',
+            'suggested_amount' => 'nullable|numeric|min:0',
+            'amount_type' => 'nullable|in:fixed,variable',
+            'payee_name' => 'nullable|string|max:150',
+            'preferred_payment_method' => 'nullable|string|max:40',
+            'suggested_frequency' => 'nullable|string|max:40',
+            'requires_attachment' => 'boolean',
+            'is_active' => 'boolean',
+        ]);
+
+        $template->update($validated);
+
+        return back()->with('success', 'Expense template updated.');
+    }
+
+    public function toggleTemplateStatus(Request $request, int $id)
+    {
+        $businessId = $this->resolveBusinessId($request);
+        $template = ExpenseTemplate::query()->where('business_id', $businessId)->findOrFail($id);
+        $template->update(['is_active' => !$template->is_active]);
+
+        return back()->with('success', $template->is_active ? 'Template activated.' : 'Template deactivated.');
+    }
+
+    public function destroyTemplate(Request $request, int $id)
+    {
+        $businessId = $this->resolveBusinessId($request);
+        $template = ExpenseTemplate::query()->where('business_id', $businessId)->findOrFail($id);
+        $template->delete();
+
+        return back()->with('success', 'Expense template deleted.');
     }
 }
