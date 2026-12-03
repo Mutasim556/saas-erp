@@ -828,3 +828,7 @@
 - **Backend:** `2026_12_03_000008_create_grocery_expense_tables.php`, `ExpenseCategory`, `Expense`, `ExpenseLine`, `ExpenseAllocation`, `ExpensePayment`, `ExpenseService`, `ExpenseController`, `/grocery/expenses/*` routes.
 - **Frontend:** `Expenses/Index.tsx`, `Expenses/Create.tsx`, `Expenses/Categories.tsx`, `Expenses/Reports.tsx`, and Financial Management sidebar links.
 - **Verification:** `npm.cmd run build` succeeded (`8.75s`); `php artisan test Modules/Grocery/tests/Feature/ExpenseTest.php` passed (`6 passed, 27 assertions`).
+
+## 2026-12-03 — G064.2 and G071 checkpoint
+
+The CODEX001 task-by-task classification supersedes the older aggregate above for current planning. **65/125 (52.0%)** retain verified status. Current counts are 65 verified, 9 implemented but unverified, 26 partial, 0 failed verification, 0 blocked and 25 not started. The historical phase sign-offs are retained as records. G064's isolated cost persistence regression passed. Wider G064 acceptance remains partial, and Phase 07 G071 remains partial after finding a source-linked disposal gap. Phase 08 contains existing expense/register/cashbook work. G081 remains outside this checkpoint. See [G064.2 regression](G064_2_COSTING_REGRESSION_REPORT.md) and [G071 acceptance](G071_ACCEPTANCE_VERIFICATION.md).

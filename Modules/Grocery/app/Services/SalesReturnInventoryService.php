@@ -8,7 +8,6 @@ use Modules\Business\Models\Warehouse;
 use Modules\Grocery\DataTransferObjects\StockMovementCommand;
 use Modules\Grocery\Enums\StockMovementType;
 use Modules\Grocery\Models\BatchStockBalance;
-use Modules\Grocery\Models\RestrictedStockBalance;
 use Modules\Grocery\Models\SaleInvoiceBatchAllocation;
 use Modules\Grocery\Models\SaleInvoiceCostAllocation;
 use Modules\Grocery\Models\SaleInvoiceLine;
@@ -16,6 +15,7 @@ use Modules\Grocery\Models\SalesReturn;
 use Modules\Grocery\Models\SalesReturnCostAllocation;
 use Modules\Grocery\Models\SalesReturnLine;
 use Modules\Grocery\Models\SalesReturnLineCondition;
+use Modules\Grocery\Models\SalesReturnRestrictedStockBalance;
 
 class SalesReturnInventoryService
 {
@@ -181,7 +181,7 @@ class SalesReturnInventoryService
                     $lineRestored = bcadd($lineRestored, $condCost, self::SCALE);
                 } elseif ($effectiveCond !== 'no_physical_return') {
                     // Restricted bucket (damaged, expired, quarantined, inspection_required) — NEVER increments saleable StockBalance
-                    $restricted = RestrictedStockBalance::query()
+                    $restricted = SalesReturnRestrictedStockBalance::query()
                         ->where('business_id', $salesReturn->business_id)
                         ->where('variant_id', $retLine->variant_id)
                         ->where('warehouse_id', $receivingWarehouse->id)
@@ -197,7 +197,7 @@ class SalesReturnInventoryService
                             'last_sales_return_id' => $salesReturn->id,
                         ]);
                     } else {
-                        $restricted = RestrictedStockBalance::create([
+                        $restricted = SalesReturnRestrictedStockBalance::create([
                             'business_id' => $salesReturn->business_id,
                             'variant_id' => $retLine->variant_id,
                             'warehouse_id' => $receivingWarehouse->id,

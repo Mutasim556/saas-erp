@@ -24,9 +24,9 @@ use Modules\Grocery\Models\InventoryValuationBalance;
 use Modules\Grocery\Models\PaymentMethod;
 use Modules\Grocery\Models\Product;
 use Modules\Grocery\Models\ProductVariant;
-use Modules\Grocery\Models\RestrictedStockBalance;
 use Modules\Grocery\Models\SaleInvoice;
 use Modules\Grocery\Models\SalesReturn;
+use Modules\Grocery\Models\SalesReturnRestrictedStockBalance;
 use Modules\Grocery\Models\StockBalance;
 use Modules\Grocery\Models\Unit;
 use Modules\Grocery\Models\VariantPrice;
@@ -396,10 +396,18 @@ class SalesReturnTest extends TestCase
         // Only 8 saleable restored -> 90 + 8 = 98
         $this->assertEquals(98.0, (float) StockBalance::where('variant_id', $f['variant']->id)->first()->quantity_on_hand);
 
-        // 2 damaged stored in RestrictedStockBalance (original cost 60 * 2 = 120 impaired)
-        $restricted = RestrictedStockBalance::where('variant_id', $f['variant']->id)->where('condition_type', 'damaged')->firstOrFail();
+        // 2 damaged stored in sales-return restricted stock (original cost 60 * 2 = 120 impaired)
+        $restricted = SalesReturnRestrictedStockBalance::where('variant_id', $f['variant']->id)->where('condition_type', 'damaged')->firstOrFail();
         $this->assertEquals(2.0, (float) $restricted->quantity);
         $this->assertEquals(120.0, (float) $restricted->impaired_cost_total);
+
+        $this->assertEquals($r->json('sales_return.id'), $restricted->last_sales_return_id);
+        $this->assertDatabaseHas('grocery_sales_return_line_conditions', [
+            'restricted_stock_balance_id' => $restricted->id,
+            'condition_type' => 'damaged',
+            'impaired_cost_amount' => '120.000000',
+        ]);
+        $this->assertDatabaseCount('grocery_transfer_restricted_stock_balances', 0);
 
         // Saleable restored cost = 8 * 60 = 480
         $this->assertEquals(480.0, (float) $r->json('sales_return.restored_cost_total'));

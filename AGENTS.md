@@ -68,3 +68,9 @@
 4. **Revenue & Balance Integrity:** Never count previous due collections or customer advance applications as new sales revenue, never create cash/bank receipts for advance applications, and always protect the generic Walk-in Customer from unauthorized credit sales.
 5. **Immutable Historical Snapshots:** Posted POS invoices and reprints (`G065`) must preserve original prices, discounts, taxes, allocations, and customer balances at posting.
 6. **Independent Scrolling & Permanent Checkout Footer (G060.1):** The POS workspace must fit `h-dvh` with `min-h-0 min-w-0 overflow-hidden` on grid/flex parents so catalog and cart rows scroll independently inside `.erp-scroll-region min-h-0 flex-1 overflow-y-auto`, and the `shrink-0` checkout footer + primary action buttons remain permanently visible inside the viewport from `0` to `100+` cart lines.
+
+## Returned Inventory Cost and Disposal (G064.2)
+
+- Physical returns must preserve the posted sale's historical cost allocation. Use the sales-return restriction ledger for return-origin custody and retain the posted condition and cost references.
+- Recognize impairment separately from cash settlement. Authorize recovery and disposal against the specific source custody and recognize only its remaining carrying value. Preserve existing impairment and source references when reconciling historical records.
+- Verify the persisted quantity, historical cost, source links and posted impairment independently. Aggregate totals alone can pass while individual restricted-stock records lose their cost provenance.
