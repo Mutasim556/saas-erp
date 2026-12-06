@@ -15,6 +15,13 @@ const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
     resolve: (name) => {
+        if (name.startsWith('platform/')) {
+            return resolvePageComponent(
+                `./${name}.tsx`,
+                import.meta.glob('./platform/pages/**/*.tsx'),
+            );
+        }
+
         if (name.includes('::')) {
             const [module, page] = name.split('::');
             return resolvePageComponent(

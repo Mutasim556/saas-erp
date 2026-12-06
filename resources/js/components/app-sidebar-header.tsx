@@ -1,6 +1,7 @@
 import AppearanceToggleDropdown from '@/components/appearance-dropdown';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { BusinessSwitcher } from '@/components/business-switcher';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import { ModuleSwitcher } from '@/components/module-switcher';
 import { NavigationSearch } from '@/components/navigation-search';
 import { NotificationMenu } from '@/components/notification-menu';
@@ -29,6 +30,7 @@ export function AppSidebarHeader({ breadcrumbs = [], moduleConfig }: AppSidebarH
                 <BusinessSwitcher />
                 {moduleConfig && <ModuleSwitcher moduleConfig={moduleConfig} />}
                 {moduleConfig && <ShopSelector />}
+                <LanguageSwitcher />
                 <AppearanceToggleDropdown />
                 <NotificationMenu />
             </div>

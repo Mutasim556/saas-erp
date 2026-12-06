@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { CalendarClock, LockKeyhole, Palette, Settings, UserRound } from 'lucide-react';
+import { CalendarClock, Globe, LockKeyhole, Palette, Settings, UserRound } from 'lucide-react';
 import { type PropsWithChildren } from 'react';
 
 const navGroups: Array<{ label: string; items: Array<NavItem & { description: string }> }> = [
@@ -17,6 +17,7 @@ const navGroups: Array<{ label: string; items: Array<NavItem & { description: st
         items: [
             { title: 'Appearance', url: '/settings/appearance', icon: Palette, description: 'Theme & display mode' },
             { title: 'Date & Time', url: '/settings/date-time', icon: CalendarClock, description: 'Global date formatting' },
+            { title: 'Language & Region', url: '/settings/localization', icon: Globe, description: 'English / বাংলা & numerals' },
         ],
     },
 ];
