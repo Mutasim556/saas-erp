@@ -776,5 +776,151 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
             Route::get('/settings', [\Modules\Grocery\Http\Controllers\ExecutiveDashboardController::class, 'workspace'])->defaults('tab', 'settings')->name('settings');
             Route::get('/pdf', [\Modules\Grocery\Http\Controllers\ExecutiveDashboardController::class, 'pdf'])->name('pdf');
         });
+
+        Route::prefix('grocery/reports/sales')->name('grocery.reports.sales.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\SalesReportController::class, 'index'])->defaults('tab', 'overview')->name('index');
+            Route::get('/register', [\Modules\Grocery\Http\Controllers\SalesReportController::class, 'index'])->defaults('tab', 'register')->name('register');
+            Route::get('/periodic', [\Modules\Grocery\Http\Controllers\SalesReportController::class, 'index'])->defaults('tab', 'periodic')->name('periodic');
+            Route::get('/products', [\Modules\Grocery\Http\Controllers\SalesReportController::class, 'index'])->defaults('tab', 'products')->name('products');
+            Route::get('/categories', [\Modules\Grocery\Http\Controllers\SalesReportController::class, 'index'])->defaults('tab', 'categories')->name('categories');
+            Route::get('/customers', [\Modules\Grocery\Http\Controllers\SalesReportController::class, 'index'])->defaults('tab', 'customers')->name('customers');
+            Route::get('/locations', [\Modules\Grocery\Http\Controllers\SalesReportController::class, 'index'])->defaults('tab', 'locations')->name('locations');
+            Route::get('/payments', [\Modules\Grocery\Http\Controllers\SalesReportController::class, 'index'])->defaults('tab', 'payments')->name('payments');
+            Route::get('/returns-discounts', [\Modules\Grocery\Http\Controllers\SalesReportController::class, 'index'])->defaults('tab', 'returns-discounts')->name('returns_discounts');
+            Route::get('/profitability', [\Modules\Grocery\Http\Controllers\SalesReportController::class, 'index'])->defaults('tab', 'profitability')->name('profitability');
+            Route::get('/preview', [\Modules\Grocery\Http\Controllers\SalesReportController::class, 'preview'])->name('preview');
+            Route::get('/export', [\Modules\Grocery\Http\Controllers\SalesReportController::class, 'export'])->name('export');
+            Route::get('/invoices/{invoiceId}', [\Modules\Grocery\Http\Controllers\SalesReportController::class, 'invoiceDetails'])->name('invoice_details');
+        });
+
+        Route::prefix('grocery/reports/purchases')->name('grocery.reports.purchases.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\PurchaseReportController::class, 'index'])->defaults('tab', 'overview')->name('index');
+            Route::get('/register', [\Modules\Grocery\Http\Controllers\PurchaseReportController::class, 'index'])->defaults('tab', 'register')->name('register');
+            Route::get('/periodic', [\Modules\Grocery\Http\Controllers\PurchaseReportController::class, 'index'])->defaults('tab', 'periodic')->name('periodic');
+            Route::get('/products', [\Modules\Grocery\Http\Controllers\PurchaseReportController::class, 'index'])->defaults('tab', 'products')->name('products');
+            Route::get('/suppliers', [\Modules\Grocery\Http\Controllers\PurchaseReportController::class, 'index'])->defaults('tab', 'suppliers')->name('suppliers');
+            Route::get('/price-history', [\Modules\Grocery\Http\Controllers\PurchaseReportController::class, 'index'])->defaults('tab', 'price-history')->name('price_history');
+            Route::get('/landed-cost', [\Modules\Grocery\Http\Controllers\PurchaseReportController::class, 'index'])->defaults('tab', 'landed-cost')->name('landed_cost');
+            Route::get('/receiving', [\Modules\Grocery\Http\Controllers\PurchaseReportController::class, 'index'])->defaults('tab', 'receiving')->name('receiving');
+            Route::get('/payments', [\Modules\Grocery\Http\Controllers\PurchaseReportController::class, 'index'])->defaults('tab', 'payments')->name('payments');
+            Route::get('/returns-discounts', [\Modules\Grocery\Http\Controllers\PurchaseReportController::class, 'index'])->defaults('tab', 'returns-discounts')->name('returns_discounts');
+            Route::get('/preview', [\Modules\Grocery\Http\Controllers\PurchaseReportController::class, 'preview'])->name('preview');
+            Route::get('/export', [\Modules\Grocery\Http\Controllers\PurchaseReportController::class, 'export'])->name('export');
+            Route::get('/invoices/{invoiceId}', [\Modules\Grocery\Http\Controllers\PurchaseReportController::class, 'purchaseDetails'])->name('invoice_details');
+        });
+
+        Route::prefix('grocery/reports/inventory')->name('grocery.reports.inventory.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\InventoryReportController::class, 'index'])->defaults('tab', 'overview')->name('index');
+            Route::get('/stock-position', [\Modules\Grocery\Http\Controllers\InventoryReportController::class, 'index'])->defaults('tab', 'stock-position')->name('stock_position');
+            Route::get('/movements', [\Modules\Grocery\Http\Controllers\InventoryReportController::class, 'index'])->defaults('tab', 'movements')->name('movements');
+            Route::get('/valuation', [\Modules\Grocery\Http\Controllers\InventoryReportController::class, 'index'])->defaults('tab', 'valuation')->name('valuation');
+            Route::get('/aging', [\Modules\Grocery\Http\Controllers\InventoryReportController::class, 'index'])->defaults('tab', 'aging')->name('aging');
+            Route::get('/turnover', [\Modules\Grocery\Http\Controllers\InventoryReportController::class, 'index'])->defaults('tab', 'turnover')->name('turnover');
+            Route::get('/warehouses', [\Modules\Grocery\Http\Controllers\InventoryReportController::class, 'index'])->defaults('tab', 'warehouses')->name('warehouses');
+            Route::get('/risks', [\Modules\Grocery\Http\Controllers\InventoryReportController::class, 'index'])->defaults('tab', 'risks')->name('risks');
+            Route::get('/losses', [\Modules\Grocery\Http\Controllers\InventoryReportController::class, 'index'])->defaults('tab', 'losses')->name('losses');
+            Route::get('/reconciliation', [\Modules\Grocery\Http\Controllers\InventoryReportController::class, 'index'])->defaults('tab', 'reconciliation')->name('reconciliation');
+            Route::get('/preview', [\Modules\Grocery\Http\Controllers\InventoryReportController::class, 'preview'])->name('preview');
+            Route::get('/export', [\Modules\Grocery\Http\Controllers\InventoryReportController::class, 'export'])->name('export');
+        });
+
+        Route::prefix('grocery/reports/customers')->name('grocery.reports.customers.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\CustomerReportController::class, 'index'])->defaults('tab', 'overview')->name('index');
+            Route::get('/performance', [\Modules\Grocery\Http\Controllers\CustomerReportController::class, 'index'])->defaults('tab', 'performance')->name('performance');
+            Route::get('/purchase-history', [\Modules\Grocery\Http\Controllers\CustomerReportController::class, 'index'])->defaults('tab', 'purchase-history')->name('purchase_history');
+            Route::get('/groups', [\Modules\Grocery\Http\Controllers\CustomerReportController::class, 'index'])->defaults('tab', 'groups')->name('groups');
+            Route::get('/credit', [\Modules\Grocery\Http\Controllers\CustomerReportController::class, 'index'])->defaults('tab', 'credit')->name('credit');
+            Route::get('/receivables-aging', [\Modules\Grocery\Http\Controllers\CustomerReportController::class, 'index'])->defaults('tab', 'receivables-aging')->name('receivables_aging');
+            Route::get('/collections', [\Modules\Grocery\Http\Controllers\CustomerReportController::class, 'index'])->defaults('tab', 'collections')->name('collections');
+            Route::get('/advances', [\Modules\Grocery\Http\Controllers\CustomerReportController::class, 'index'])->defaults('tab', 'advances')->name('advances');
+            Route::get('/retention', [\Modules\Grocery\Http\Controllers\CustomerReportController::class, 'index'])->defaults('tab', 'retention')->name('retention');
+            Route::get('/reconciliation', [\Modules\Grocery\Http\Controllers\CustomerReportController::class, 'index'])->defaults('tab', 'reconciliation')->name('reconciliation');
+            Route::get('/preview', [\Modules\Grocery\Http\Controllers\CustomerReportController::class, 'preview'])->name('preview');
+            Route::get('/export', [\Modules\Grocery\Http\Controllers\CustomerReportController::class, 'export'])->name('export');
+        });
+
+        Route::prefix('grocery/reports/suppliers')->name('grocery.reports.suppliers.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\SupplierReportController::class, 'index'])->defaults('tab', 'overview')->name('index');
+            Route::get('/performance', [\Modules\Grocery\Http\Controllers\SupplierReportController::class, 'index'])->defaults('tab', 'performance')->name('performance');
+            Route::get('/purchase-history', [\Modules\Grocery\Http\Controllers\SupplierReportController::class, 'index'])->defaults('tab', 'purchase-history')->name('purchase_history');
+            Route::get('/products-prices', [\Modules\Grocery\Http\Controllers\SupplierReportController::class, 'index'])->defaults('tab', 'products-prices')->name('products_prices');
+            Route::get('/delivery', [\Modules\Grocery\Http\Controllers\SupplierReportController::class, 'index'])->defaults('tab', 'delivery')->name('delivery');
+            Route::get('/payables-aging', [\Modules\Grocery\Http\Controllers\SupplierReportController::class, 'index'])->defaults('tab', 'payables-aging')->name('payables_aging');
+            Route::get('/payments', [\Modules\Grocery\Http\Controllers\SupplierReportController::class, 'index'])->defaults('tab', 'payments')->name('payments');
+            Route::get('/advances', [\Modules\Grocery\Http\Controllers\SupplierReportController::class, 'index'])->defaults('tab', 'advances')->name('advances');
+            Route::get('/returns', [\Modules\Grocery\Http\Controllers\SupplierReportController::class, 'index'])->defaults('tab', 'returns')->name('returns');
+            Route::get('/reconciliation', [\Modules\Grocery\Http\Controllers\SupplierReportController::class, 'index'])->defaults('tab', 'reconciliation')->name('reconciliation');
+            Route::get('/preview', [\Modules\Grocery\Http\Controllers\SupplierReportController::class, 'preview'])->name('preview');
+            Route::get('/export', [\Modules\Grocery\Http\Controllers\SupplierReportController::class, 'export'])->name('export');
+        });
+
+        Route::prefix('grocery/reports/expenses')->name('grocery.reports.expenses.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\ExpenseReportController::class, 'index'])->name('index');
+            Route::get('/preview', [\Modules\Grocery\Http\Controllers\ExpenseReportController::class, 'preview'])->name('preview');
+            Route::get('/export', [\Modules\Grocery\Http\Controllers\ExpenseReportController::class, 'export'])->name('export');
+        });
+
+        Route::prefix('grocery/reports/profitability')->name('grocery.reports.profitability.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\ProfitabilityReportController::class, 'index'])->defaults('tab', 'overview')->name('index');
+            Route::get('/products', [\Modules\Grocery\Http\Controllers\ProfitabilityReportController::class, 'index'])->defaults('tab', 'products')->name('products');
+            Route::get('/categories-brands', [\Modules\Grocery\Http\Controllers\ProfitabilityReportController::class, 'index'])->defaults('tab', 'categories-brands')->name('categories_brands');
+            Route::get('/shops', [\Modules\Grocery\Http\Controllers\ProfitabilityReportController::class, 'index'])->defaults('tab', 'shops')->name('shops');
+            Route::get('/sales-channels', [\Modules\Grocery\Http\Controllers\ProfitabilityReportController::class, 'index'])->defaults('tab', 'sales-channels')->name('sales_channels');
+            Route::get('/customers', [\Modules\Grocery\Http\Controllers\ProfitabilityReportController::class, 'index'])->defaults('tab', 'customers')->name('customers');
+            Route::get('/cost-prices', [\Modules\Grocery\Http\Controllers\ProfitabilityReportController::class, 'index'])->defaults('tab', 'cost-prices')->name('cost_prices');
+            Route::get('/discounts-returns', [\Modules\Grocery\Http\Controllers\ProfitabilityReportController::class, 'index'])->defaults('tab', 'discounts-returns')->name('discounts_returns');
+            Route::get('/margin-alerts', [\Modules\Grocery\Http\Controllers\ProfitabilityReportController::class, 'index'])->defaults('tab', 'margin-alerts')->name('margin_alerts');
+            Route::get('/reconciliation', [\Modules\Grocery\Http\Controllers\ProfitabilityReportController::class, 'index'])->defaults('tab', 'reconciliation')->name('reconciliation');
+            Route::get('/preview', [\Modules\Grocery\Http\Controllers\ProfitabilityReportController::class, 'preview'])->name('preview');
+            Route::get('/export', [\Modules\Grocery\Http\Controllers\ProfitabilityReportController::class, 'export'])->name('export');
+        });
+
+        Route::prefix('grocery/reports/stock-movements')->name('grocery.reports.stock_movements.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\StockMovementReportController::class, 'index'])->defaults('tab', 'overview')->name('index');
+            Route::get('/register', [\Modules\Grocery\Http\Controllers\StockMovementReportController::class, 'index'])->defaults('tab', 'register')->name('register');
+            Route::get('/products', [\Modules\Grocery\Http\Controllers\StockMovementReportController::class, 'index'])->defaults('tab', 'products')->name('products');
+            Route::get('/warehouses', [\Modules\Grocery\Http\Controllers\StockMovementReportController::class, 'index'])->defaults('tab', 'warehouses')->name('warehouses');
+            Route::get('/in-out', [\Modules\Grocery\Http\Controllers\StockMovementReportController::class, 'index'])->defaults('tab', 'in-out')->name('in_out');
+            Route::get('/transfers', [\Modules\Grocery\Http\Controllers\StockMovementReportController::class, 'index'])->defaults('tab', 'transfers')->name('transfers');
+            Route::get('/adjustments', [\Modules\Grocery\Http\Controllers\StockMovementReportController::class, 'index'])->defaults('tab', 'adjustments')->name('adjustments');
+            Route::get('/losses', [\Modules\Grocery\Http\Controllers\StockMovementReportController::class, 'index'])->defaults('tab', 'losses')->name('losses');
+            Route::get('/batches-repacking', [\Modules\Grocery\Http\Controllers\StockMovementReportController::class, 'index'])->defaults('tab', 'batches-repacking')->name('batches_repacking');
+            Route::get('/reconciliation', [\Modules\Grocery\Http\Controllers\StockMovementReportController::class, 'index'])->defaults('tab', 'reconciliation')->name('reconciliation');
+            Route::get('/preview', [\Modules\Grocery\Http\Controllers\StockMovementReportController::class, 'preview'])->name('preview');
+            Route::get('/export', [\Modules\Grocery\Http\Controllers\StockMovementReportController::class, 'export'])->name('export');
+        });
+
+        Route::prefix('grocery/reports')->name('grocery.reports.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\ReportCenterController::class, 'index'])->name('center');
+            Route::get('/builder/create', [\Modules\Grocery\Http\Controllers\ReportCenterController::class, 'builderCreate'])->name('builder.create');
+            Route::get('/builder/export', [\Modules\Grocery\Http\Controllers\ReportCenterController::class, 'builderExport'])->name('builder.export');
+            Route::get('/saved', [\Modules\Grocery\Http\Controllers\ReportCenterController::class, 'saved'])->name('saved');
+            Route::get('/exports', [\Modules\Grocery\Http\Controllers\ReportCenterController::class, 'exports'])->name('exports');
+        });
+
+        Route::prefix('grocery/dashboard')->name('grocery.dashboard.')->group(function () {
+            Route::get('/customize', [\Modules\Grocery\Http\Controllers\BusinessIntelligenceController::class, 'customize'])->name('customize');
+            Route::get('/widgets', [\Modules\Grocery\Http\Controllers\BusinessIntelligenceController::class, 'widgets'])->name('widgets');
+            Route::get('/comparison', [\Modules\Grocery\Http\Controllers\BusinessIntelligenceController::class, 'comparison'])->name('comparison');
+            Route::get('/reporting-health', [\Modules\Grocery\Http\Controllers\BusinessIntelligenceController::class, 'reportingHealth'])->name('reporting_health');
+        });
+
+        Route::prefix('grocery/employees')->name('grocery.employees.')->group(function () {
+            Route::get('/dashboard', [\Modules\Grocery\Http\Controllers\EmployeeController::class, 'dashboard'])->name('dashboard');
+            Route::get('/', [\Modules\Grocery\Http\Controllers\EmployeeController::class, 'index'])->name('index');
+            Route::get('/create', [\Modules\Grocery\Http\Controllers\EmployeeController::class, 'create'])->name('create');
+            Route::post('/', [\Modules\Grocery\Http\Controllers\EmployeeController::class, 'store'])->name('store');
+        });
+
+        Route::prefix('grocery/roles')->name('grocery.roles.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\RolePermissionController::class, 'index'])->name('index');
+            Route::get('/create', [\Modules\Grocery\Http\Controllers\RolePermissionController::class, 'create'])->name('create');
+            Route::post('/', [\Modules\Grocery\Http\Controllers\RolePermissionController::class, 'store'])->name('store');
+        });
+
+        Route::prefix('grocery/permissions')->name('grocery.permissions.')->group(function () {
+            Route::get('/matrix', [\Modules\Grocery\Http\Controllers\RolePermissionController::class, 'matrix'])->name('matrix');
+            Route::get('/access-review', [\Modules\Grocery\Http\Controllers\RolePermissionController::class, 'accessReview'])->name('access_review');
+        });
     });
 });

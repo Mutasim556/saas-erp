@@ -83,6 +83,11 @@ class HandleInertiaRequests extends Middleware
         return array_merge(parent::share($request), [
             ...parent::share($request),
             'name' => config('app.name'),
+            'dateTimePreferences' => app(\App\Services\DateTimePreferenceService::class)->resolve(
+                $activeBusiness?->id,
+                $user?->id,
+                $activeBusiness?->timezone ?? 'Asia/Dhaka',
+            ),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
                 'user' => $user,
