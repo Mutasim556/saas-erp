@@ -981,7 +981,7 @@ export function usePOSCart({
 
             const restored: PosCartItem[] = rawItems.map((it: any, idx: number) => {
                 const variantId = Number(it.variant_id || it.id || 0);
-                const catalogMatch = catalogItems.find((c) => c.id === variantId || c.variant_id === variantId);
+                const catalogMatch = catalogItems.find((c) => c.id === variantId);
                 const base = catalogMatch ?? {
                     id: variantId,
                     variant_id: variantId,
@@ -1013,7 +1013,8 @@ export function usePOSCart({
 
                 return {
                     ...base,
-                    line_id: String(it.line_id || `held-${variantId}-${idx}-${Date.now()}`),
+                    variant_id: variantId,
+                    draft_line_id: String(it.draft_line_id || it.line_id || `held-${variantId}-${idx}-${Date.now()}`),
                     variant_unit_id: it.variant_unit_id ?? base.variant_unit_id ?? null,
                     unit_short_name: it.unit_short_name ?? base.unit_short_name ?? 'pcs',
                     unit_conversion_factor: String(it.unit_conversion_factor ?? base.unit_conversion_factor ?? '1'),
@@ -1026,7 +1027,7 @@ export function usePOSCart({
                     line_discount_input: String(it.line_discount_input ?? '0'),
                     line_discount_amount: String(it.line_discount_amount ?? '0'),
                     line_notes: it.line_notes ?? null,
-                } as PosCartItem;
+                } as unknown as PosCartItem;
             });
 
             setCart(restored);
@@ -1036,7 +1037,7 @@ export function usePOSCart({
             } else {
                 setInvoiceDiscount(EMPTY_INVOICE_DISCOUNT);
             }
-            setActiveLineId(restored[0]?.line_id ?? null);
+            setActiveLineId(restored[0]?.draft_line_id ?? null);
             setCartError(null);
             return restored.length;
         },

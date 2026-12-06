@@ -177,7 +177,7 @@ export default function StockTransfersIndex({ transfers, warehouses, kpis, filte
     const runAction = async (id: number, action: 'submit' | 'approve' | 'reject' | 'cancel') => {
         activateRow(id);
         await axios.post(`/grocery/stock-transfers/${id}/${action}`);
-        router.reload({ only: ['transfers', 'kpis'], preserveScroll: true });
+        router.reload({ only: ['transfers', 'kpis'] });
         if (detailsOpen && detailsData?.id === id) {
             void openDetails(id);
         }

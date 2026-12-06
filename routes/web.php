@@ -9,7 +9,7 @@ Route::get('/', function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
+        return redirect()->route('grocery.dashboard.index');
     })->name('dashboard');
 });
 

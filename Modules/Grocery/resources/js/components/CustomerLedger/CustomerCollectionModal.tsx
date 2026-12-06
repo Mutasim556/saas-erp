@@ -170,8 +170,6 @@ export function CustomerCollectionModal({
                 });
                 router.reload({
                     only: ['allCustomersSummary', 'allTransactions', 'ledger'],
-                    preserveScroll: true,
-                    preserveState: true,
                 });
                 onCollectionPosted?.();
 
@@ -315,7 +313,7 @@ export function CustomerCollectionModal({
                                 onSubmit={handleSubmit}
                                 data={data}
                                 setData={setData}
-                                errors={errors}
+                                errors={errors as Record<string, string>}
                                 processing={processing}
                                 referenceNumber={meta.nextCode || 'CDC-NEW'}
                                 customers={meta.customer ? [{ id: meta.customer.id, customer_code: meta.customer.customer_code, name: meta.customer.name }] : []}

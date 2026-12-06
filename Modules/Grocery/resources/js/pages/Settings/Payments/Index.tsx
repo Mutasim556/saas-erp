@@ -35,9 +35,9 @@ export default function PaymentSettingsIndex({ business, methods, accounts, allA
         name_bn: '',
         method_type: 'cash',
         color: 'emerald',
-        requires_reference: false,
-        requires_confirmation: false,
-        requires_receiving_account: true,
+        requires_reference: false as boolean,
+        requires_confirmation: false as boolean,
+        requires_receiving_account: true as boolean,
         default_financial_account_id: '',
         display_order: '0',
         status: 'active',
@@ -47,7 +47,7 @@ export default function PaymentSettingsIndex({ business, methods, accounts, allA
         name: '',
         account_type: 'cash',
         account_number: '',
-        is_default: false,
+        is_default: false as boolean,
         status: 'active',
     });
 
@@ -213,7 +213,6 @@ export default function PaymentSettingsIndex({ business, methods, accounts, allA
 
     return (
         <AppLayout
-            shellConfig={groceryShellConfig}
             breadcrumbs={[
                 { title: 'Grocery', href: '/grocery' },
                 { title: 'Payment Settings', href: '/grocery/settings/payments' },
@@ -265,14 +264,10 @@ export default function PaymentSettingsIndex({ business, methods, accounts, allA
                         columns={methodColumns}
                         data={methods.data}
                         getRowId={(r) => String(r.id)}
-                        serverPagination={{
-                            currentPage: methods.current_page,
-                            lastPage: methods.last_page,
-                            perPage: methods.per_page,
-                            total: methods.total,
-                            onPageChange: (page) => router.get('/grocery/settings/payments', { methods_page: page }, { preserveState: true }),
-                            onPerPageChange: (per_page) => router.get('/grocery/settings/payments', { per_page }, { preserveState: true }),
-                        }}
+                        manualPagination
+                        paginationMeta={methods}
+                        onPageChange={(page) => router.get('/grocery/settings/payments', { methods_page: page }, { preserveState: true })}
+                        onPerPageChange={(per_page) => router.get('/grocery/settings/payments', { per_page }, { preserveState: true })}
                     />
                 )}
 
@@ -282,14 +277,10 @@ export default function PaymentSettingsIndex({ business, methods, accounts, allA
                         columns={accountColumns}
                         data={accounts.data}
                         getRowId={(r) => String(r.id)}
-                        serverPagination={{
-                            currentPage: accounts.current_page,
-                            lastPage: accounts.last_page,
-                            perPage: accounts.per_page,
-                            total: accounts.total,
-                            onPageChange: (page) => router.get('/grocery/settings/payments', { accounts_page: page }, { preserveState: true }),
-                            onPerPageChange: (per_page) => router.get('/grocery/settings/payments', { per_page }, { preserveState: true }),
-                        }}
+                        manualPagination
+                        paginationMeta={accounts}
+                        onPageChange={(page) => router.get('/grocery/settings/payments', { accounts_page: page }, { preserveState: true })}
+                        onPerPageChange={(per_page) => router.get('/grocery/settings/payments', { per_page }, { preserveState: true })}
                     />
                 )}
 

@@ -9,7 +9,7 @@ import { LoaderCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
 import { CATEGORY_COLORS, CATEGORY_ICONS, getCategoryColor, getCategoryIcon } from '../lib/category-icons';
 
-export interface CategoryFormData {
+export type CategoryFormData = {
     name: string;
     name_bn: string;
     code: string;
@@ -19,7 +19,7 @@ export interface CategoryFormData {
     sort_order: number | string;
     status?: string;
     image: File | null;
-}
+};
 
 interface CategoryFormProps {
     data: CategoryFormData;

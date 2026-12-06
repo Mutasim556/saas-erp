@@ -4,12 +4,14 @@ import { useState } from 'react';
 
 interface StatusSwitchProps {
     status: string;
-    href: string;
+    href?: string;
+    url?: string;
     disabled?: boolean;
     label?: string;
 }
 
-export function StatusSwitch({ status, href, disabled = false, label = 'Toggle status' }: StatusSwitchProps) {
+export function StatusSwitch({ status, href, url, disabled = false, label = 'Toggle status' }: StatusSwitchProps) {
+    const targetUrl = href ?? url ?? '';
     const [loading, setLoading] = useState(false);
 
     if (status === 'archived') {
@@ -26,7 +28,7 @@ export function StatusSwitch({ status, href, disabled = false, label = 'Toggle s
         if (disabled || loading) return;
         setLoading(true);
         router.patch(
-            href,
+            targetUrl,
             { status: isActive ? 'inactive' : 'active' },
             {
                 preserveScroll: true,

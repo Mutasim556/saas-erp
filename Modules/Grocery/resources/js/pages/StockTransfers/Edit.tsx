@@ -94,7 +94,7 @@ export default function StockTransferEdit({ transfer, warehouses, variants }: Pr
                 referenceNumber={transfer.transfer_number}
                 data={data}
                 setData={setData}
-                errors={errors}
+                errors={errors as Record<string, string>}
                 processing={processing}
                 warehouses={warehouses}
                 variants={variants}

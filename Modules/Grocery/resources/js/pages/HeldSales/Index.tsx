@@ -86,7 +86,7 @@ export default function HeldSalesIndex({ heldSales, kpis, filters, shops }: Prop
         setRestoringId(id);
         try {
             await axios.post(`/grocery/pos/held-sales/${id}/restore`);
-            router.reload({ only: ['heldSales', 'kpis'], preserveScroll: true });
+            router.reload({ only: ['heldSales', 'kpis'] });
         } catch (err: any) {
             setResumeError(err?.response?.data?.message || 'Unable to restore held sale.');
         } finally {
@@ -277,12 +277,12 @@ export default function HeldSalesIndex({ heldSales, kpis, filters, shops }: Prop
                 </div>
 
                 <MetricCardGrid columns={6}>
-                    <MetricCard index={0} title="Active Held Sales" value={String(kpis.active_held)} subtitle="Held & in progress" icon={PauseCircle} color="violet" active={tab === 'held'} onClick={() => navigateWith({ tab: tab === 'held' ? 'all' : 'held', page: 1 })} />
+                    <MetricCard index={0} title="Active Held Sales" value={String(kpis.active_held)} subtitle="Held & in progress" icon={PauseCircle} color="violet" active={tab === 'held'} onClick={() => applyFilters({ tab: tab === 'held' ? 'all' : 'held', page: 1 })} />
                     <MetricCard index={1} title="Total Held Value" value={formatBdt(kpis.total_held_value)} subtitle="Estimated draft total" icon={Wallet} color="blue" />
-                    <MetricCard index={2} title="My Held Sales" value={String(kpis.my_held_sales)} subtitle="Held by me" icon={UserCheck} color="teal" active={tab === 'my'} onClick={() => navigateWith({ tab: tab === 'my' ? 'all' : 'my', page: 1 })} />
-                    <MetricCard index={3} title="Resumed Today" value={String(kpis.resumed_today)} subtitle="Claimed today" icon={Clock} color="amber" active={tab === 'in_progress'} onClick={() => navigateWith({ tab: tab === 'in_progress' ? 'all' : 'in_progress', page: 1 })} />
-                    <MetricCard index={4} title="Completed Today" value={String(kpis.completed_today)} subtitle="Checked out today" icon={CheckCircle2} color="emerald" active={tab === 'completed'} onClick={() => navigateWith({ tab: tab === 'completed' ? 'all' : 'completed', page: 1 })} />
-                    <MetricCard index={5} title="Expired Sales" value={String(kpis.expired_sales)} subtitle="Past expiry" icon={ShieldAlert} color="rose" active={tab === 'expired'} onClick={() => navigateWith({ tab: tab === 'expired' ? 'all' : 'expired', page: 1 })} />
+                    <MetricCard index={2} title="My Held Sales" value={String(kpis.my_held_sales)} subtitle="Held by me" icon={UserCheck} color="teal" active={tab === 'my'} onClick={() => applyFilters({ tab: tab === 'my' ? 'all' : 'my', page: 1 })} />
+                    <MetricCard index={3} title="Resumed Today" value={String(kpis.resumed_today)} subtitle="Claimed today" icon={Clock} color="amber" active={tab === 'in_progress'} onClick={() => applyFilters({ tab: tab === 'in_progress' ? 'all' : 'in_progress', page: 1 })} />
+                    <MetricCard index={4} title="Completed Today" value={String(kpis.completed_today)} subtitle="Checked out today" icon={CheckCircle2} color="emerald" active={tab === 'completed'} onClick={() => applyFilters({ tab: tab === 'completed' ? 'all' : 'completed', page: 1 })} />
+                    <MetricCard index={5} title="Expired Sales" value={String(kpis.expired_sales)} subtitle="Past expiry" icon={ShieldAlert} color="rose" active={tab === 'expired'} onClick={() => applyFilters({ tab: tab === 'expired' ? 'all' : 'expired', page: 1 })} />
                 </MetricCardGrid>
 
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -374,7 +374,7 @@ export default function HeldSalesIndex({ heldSales, kpis, filters, shops }: Prop
                     if (!v) setDeleteTarget(null);
                 }}
                 heldSale={deleteTarget}
-                onDeleted={() => router.reload({ only: ['heldSales', 'kpis'], preserveScroll: true })}
+                onDeleted={() => router.reload({ only: ['heldSales', 'kpis'] })}
             />
         </AppLayout>
     );

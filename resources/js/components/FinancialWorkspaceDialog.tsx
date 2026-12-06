@@ -15,6 +15,7 @@ export interface FinancialWorkspaceDialogProps {
     onOpenChange: (open: boolean) => void;
     title: string;
     subtitle?: string;
+    description?: string;
     icon?: React.ReactNode;
     headerActions?: React.ReactNode;
     footer?: React.ReactNode;
@@ -24,6 +25,7 @@ export interface FinancialWorkspaceDialogProps {
     isDirty?: boolean;
     isSubmitting?: boolean;
     maxWidthClassName?: string;
+    maxWidth?: string;
     headerClassName?: string;
     bodyClassName?: string;
     footerClassName?: string;
@@ -35,6 +37,7 @@ export function FinancialWorkspaceDialog({
     onOpenChange,
     title,
     subtitle,
+    description,
     icon,
     headerActions,
     footer,
@@ -43,12 +46,15 @@ export function FinancialWorkspaceDialog({
     onRetry,
     isDirty = false,
     isSubmitting = false,
-    maxWidthClassName = 'sm:w-[92vw] sm:max-w-[1400px]',
+    maxWidthClassName,
+    maxWidth,
     headerClassName = 'border-b bg-background/95',
     bodyClassName = 'min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5',
     footerClassName = 'shrink-0 border-t bg-background/95 px-5 py-3.5 backdrop-blur sm:px-6',
     children,
 }: FinancialWorkspaceDialogProps) {
+    const resolvedSubtitle = subtitle ?? description;
+    const resolvedMaxWidth = maxWidthClassName ?? maxWidth ?? 'sm:w-[92vw] sm:max-w-[1400px]';
     const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
 
     const handleAttemptClose = (nextOpen: boolean) => {
@@ -75,7 +81,7 @@ export function FinancialWorkspaceDialog({
         <>
             <Dialog open={open} onOpenChange={handleAttemptClose}>
                 <DialogContent
-                    className={`flex h-[100dvh] w-full max-w-full flex-col gap-0 overflow-hidden rounded-none p-0 transition-all duration-150 motion-reduce:transition-none sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl ${maxWidthClassName}`}
+                    className={`flex h-[100dvh] w-full max-w-full flex-col gap-0 overflow-hidden rounded-none p-0 transition-all duration-150 motion-reduce:transition-none sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl ${resolvedMaxWidth}`}
                     onInteractOutside={(e) => {
                         if (isDirty || isSubmitting) {
                             e.preventDefault();
@@ -93,9 +99,9 @@ export function FinancialWorkspaceDialog({
                                 <DialogTitle className="truncate text-base font-semibold sm:text-lg">
                                     {title}
                                 </DialogTitle>
-                                {subtitle && (
+                                {resolvedSubtitle && (
                                     <DialogDescription className="truncate text-xs text-muted-foreground sm:text-sm">
-                                        {subtitle}
+                                        {resolvedSubtitle}
                                     </DialogDescription>
                                 )}
                             </div>

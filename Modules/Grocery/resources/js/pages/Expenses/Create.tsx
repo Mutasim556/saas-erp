@@ -18,7 +18,7 @@ interface Props {
     today: string;
 }
 
-interface LineItem {
+type LineItem = {
     description: string;
     quantity: number;
     unit_amount: number;

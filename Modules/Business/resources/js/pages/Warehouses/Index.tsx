@@ -251,11 +251,11 @@ export default function WarehousesIndex({ warehouses, shops, filters, stats, can
                     </div>
                 ) : (
                     <DataTable
+                        tableId="business_warehouses"
                         columns={columns}
                         data={warehouses.data}
                         getRowId={(row) => String(row.id)}
                         activeRowId={activeRowId ? String(activeRowId) : undefined}
-                        onRowClick={(row) => setActiveRowId(row.id)}
                     />
                 )}
             </div>

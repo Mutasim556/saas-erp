@@ -50,6 +50,11 @@ class SaleInvoiceCostAllocation extends Model
         return $this->belongsTo(SaleInvoice::class, 'sale_invoice_id');
     }
 
+    public function saleInvoice(): BelongsTo
+    {
+        return $this->belongsTo(SaleInvoice::class, 'sale_invoice_id');
+    }
+
     public function line(): BelongsTo
     {
         return $this->belongsTo(SaleInvoiceLine::class, 'sale_invoice_line_id');
@@ -63,5 +68,15 @@ class SaleInvoiceCostAllocation extends Model
     public function costLayer(): BelongsTo
     {
         return $this->belongsTo(InventoryCostLayer::class, 'inventory_cost_layer_id');
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Business\Models\Warehouse::class, 'warehouse_id');
+    }
+
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'variant_id');
     }
 }

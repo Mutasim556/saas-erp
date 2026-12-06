@@ -593,7 +593,7 @@ export function StockTransferForm({
                     </div>
 
                     {/* Schedule & Reason */}
-                    <ErpSectionCard title="Schedule & Reason" description="Dates, transfer reason, and internal notes." icon={Boxes} accent="slate">
+                    <ErpSectionCard title="Schedule & Reason" description="Dates, transfer reason, and internal notes." icon={Boxes} accent="indigo">
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             <div className="space-y-1">
                                 <Label className="text-xs">Requested Date *</Label>

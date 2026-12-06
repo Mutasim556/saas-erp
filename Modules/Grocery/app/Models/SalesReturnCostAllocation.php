@@ -47,4 +47,14 @@ class SalesReturnCostAllocation extends Model
     {
         return $this->belongsTo(SalesReturnLine::class, 'sales_return_line_id');
     }
+
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'variant_id');
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Business\Models\Warehouse::class, 'warehouse_id');
+    }
 }
