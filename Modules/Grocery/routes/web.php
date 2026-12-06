@@ -910,6 +910,22 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
             Route::get('/', [\Modules\Grocery\Http\Controllers\EmployeeController::class, 'index'])->name('index');
             Route::get('/create', [\Modules\Grocery\Http\Controllers\EmployeeController::class, 'create'])->name('create');
             Route::post('/', [\Modules\Grocery\Http\Controllers\EmployeeController::class, 'store'])->name('store');
+            Route::get('/activity', [\Modules\Grocery\Http\Controllers\EmployeeActivityController::class, 'activity'])->name('activity');
+        });
+
+        Route::get('/grocery/audit-logs', [\Modules\Grocery\Http\Controllers\EmployeeActivityController::class, 'auditLogs'])->name('grocery.audit_logs.index');
+
+        Route::prefix('grocery/security')->name('grocery.security.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\SecurityCenterController::class, 'index'])->name('index');
+            Route::get('/protection', [\Modules\Grocery\Http\Controllers\SecurityProtectionController::class, 'protection'])->name('protection');
+            Route::get('/data-protection', [\Modules\Grocery\Http\Controllers\SecurityProtectionController::class, 'dataProtection'])->name('data_protection');
+            Route::get('/security-events', [\Modules\Grocery\Http\Controllers\SecurityProtectionController::class, 'securityEvents'])->name('security_events');
+            Route::get('/login-history', [\Modules\Grocery\Http\Controllers\SecurityCenterController::class, 'loginHistory'])->name('login_history');
+            Route::get('/sessions', [\Modules\Grocery\Http\Controllers\SecurityCenterController::class, 'sessions'])->name('sessions');
+            Route::post('/sessions/revoke-others', [\Modules\Grocery\Http\Controllers\SecurityCenterController::class, 'revokeOtherSessions'])->name('sessions.revoke_others');
+            Route::post('/sessions/{sessionId}/revoke', [\Modules\Grocery\Http\Controllers\SecurityCenterController::class, 'revokeSession'])->name('sessions.revoke');
+            Route::get('/settings', [\Modules\Grocery\Http\Controllers\SecurityCenterController::class, 'settings'])->name('settings');
+            Route::post('/settings', [\Modules\Grocery\Http\Controllers\SecurityCenterController::class, 'updateSettings'])->name('settings.update');
         });
 
         Route::prefix('grocery/roles')->name('grocery.roles.')->group(function () {
@@ -921,6 +937,26 @@ Route::middleware(['auth', 'verified', 'business.active'])->group(function () {
         Route::prefix('grocery/permissions')->name('grocery.permissions.')->group(function () {
             Route::get('/matrix', [\Modules\Grocery\Http\Controllers\RolePermissionController::class, 'matrix'])->name('matrix');
             Route::get('/access-review', [\Modules\Grocery\Http\Controllers\RolePermissionController::class, 'accessReview'])->name('access_review');
+            Route::post('/access-review/evaluate', [\Modules\Grocery\Http\Controllers\RolePermissionController::class, 'evaluateAccess'])->name('access_review.evaluate');
+        });
+
+        Route::prefix('grocery/settings/backups')->name('grocery.settings.backups.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\BackupCenterController::class, 'index'])->name('index');
+            Route::post('/', [\Modules\Grocery\Http\Controllers\BackupCenterController::class, 'store'])->name('store');
+            Route::post('/schedules', [\Modules\Grocery\Http\Controllers\BackupCenterController::class, 'storeSchedule'])->name('schedules.store');
+            Route::post('/schedules/{id}/toggle', [\Modules\Grocery\Http\Controllers\BackupCenterController::class, 'toggleSchedule'])->name('schedules.toggle');
+            Route::post('/{publicRef}/verify', [\Modules\Grocery\Http\Controllers\BackupCenterController::class, 'verify'])->name('verify');
+            Route::post('/{publicRef}/restore-verify', [\Modules\Grocery\Http\Controllers\BackupCenterController::class, 'restoreVerify'])->name('restore_verify');
+            Route::get('/{publicRef}/download', [\Modules\Grocery\Http\Controllers\BackupCenterController::class, 'download'])->name('download');
+            Route::delete('/{publicRef}', [\Modules\Grocery\Http\Controllers\BackupCenterController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('grocery/settings')->name('grocery.settings.')->group(function () {
+            Route::get('/', [\Modules\Grocery\Http\Controllers\SettingsCenterController::class, 'index'])->name('index');
+            Route::get('/system', [\Modules\Grocery\Http\Controllers\SettingsCenterController::class, 'system'])->name('system');
+            Route::get('/{category}', [\Modules\Grocery\Http\Controllers\SettingsCenterController::class, 'show'])->name('category');
+            Route::put('/{category}', [\Modules\Grocery\Http\Controllers\SettingsCenterController::class, 'update'])->name('category.update');
+            Route::post('/{category}/restore-defaults', [\Modules\Grocery\Http\Controllers\SettingsCenterController::class, 'restoreDefaults'])->name('category.restore');
         });
     });
 });

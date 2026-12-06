@@ -46,7 +46,8 @@ class HandleInertiaRequests extends Middleware
         [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
 
         $user = $request->user();
-        $businessContext = $user ? app(BusinessContextService::class) : null;
+        $isTenantUser = $user && method_exists($user, 'activeBusinesses');
+        $businessContext = $isTenantUser ? app(BusinessContextService::class) : null;
         $activeBusiness = $businessContext?->resolve($request);
         $shopContext = ($user && $activeBusiness) ? app(ShopContextService::class) : null;
         $activeShop = $shopContext?->resolve($request);
@@ -65,7 +66,7 @@ class HandleInertiaRequests extends Middleware
                 ->values()
                 ->all()
             : [];
-        $userBusinesses = $user
+        $userBusinesses = ($user && method_exists($user, 'activeBusinesses'))
             ? $user->activeBusinesses()
                 ->where('businesses.status', BusinessStatus::Active->value)
                 ->orderBy('businesses.name')
@@ -87,6 +88,13 @@ class HandleInertiaRequests extends Middleware
                 $activeBusiness?->id,
                 $user?->id,
                 $activeBusiness?->timezone ?? 'Asia/Dhaka',
+            ),
+            'localization' => app(\App\Services\LocalizationService::class)->sharedPayload(
+                $isTenantUser ? $user : null,
+                $activeBusiness?->id,
+            ),
+            'erpSettings' => app(\Modules\Grocery\Services\SettingsRegistryService::class)->getSharedSettings(
+                $activeBusiness?->id,
             ),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [

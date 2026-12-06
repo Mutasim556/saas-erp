@@ -4,6 +4,7 @@ namespace Modules\Grocery\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -65,10 +66,52 @@ class RolePermissionController extends Controller
     public function accessReview(Request $request): Response
     {
         $businessId = $this->resolveBusinessId($request);
+        $accessReviewService = app(\Modules\Grocery\Services\AccessReviewService::class);
+
+        $shops = \Illuminate\Support\Facades\DB::table('shops')
+            ->where('business_id', $businessId)
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->all();
+
+        $warehouses = \Illuminate\Support\Facades\Schema::hasTable('warehouses')
+            ? \Illuminate\Support\Facades\DB::table('warehouses')
+                ->where('business_id', $businessId)
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->all()
+            : [];
 
         return Inertia::render('Grocery::Permissions/AccessReview', [
             'employees' => $this->employeeService->list($businessId, ['per_page' => 100])['rows'],
+            'kpis' => $accessReviewService->getDashboardKpis($businessId),
+            'shops' => $shops,
+            'warehouses' => $warehouses,
+            'actions' => \Modules\Grocery\Services\AccessReviewService::ACTIONS,
         ]);
+    }
+
+    public function evaluateAccess(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'employee_id' => ['required', 'integer'],
+            'action_key' => ['required', 'string'],
+            'shop_id' => ['nullable', 'integer'],
+            'warehouse_id' => ['nullable', 'integer'],
+        ]);
+
+        $businessId = $this->resolveBusinessId($request);
+        $result = app(\Modules\Grocery\Services\AccessReviewService::class)->evaluate(
+            $businessId,
+            (int) $validated['employee_id'],
+            $validated['action_key'],
+            [
+                'shop_id' => $validated['shop_id'] ?? null,
+                'warehouse_id' => $validated['warehouse_id'] ?? null,
+            ],
+        );
+
+        return response()->json($result);
     }
 
     private function resolveBusinessId(Request $request): int
