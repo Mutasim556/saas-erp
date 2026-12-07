@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
+import RefreshButton from '@/platform/components/RefreshButton';
 import PlatformLayout from '@/platform/layouts/PlatformLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import {
@@ -415,16 +416,7 @@ export default function LifecycleHistory({
                                     Back to Businesses
                                 </Link>
                             </Button>
-                            <Button
-                                type="button"
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => router.reload()}
-                                className="bg-white/15 text-white hover:bg-white/25 border-0"
-                            >
-                                <RefreshCw className="mr-1.5 h-4 w-4" />
-                                Refresh
-                            </Button>
+                            <RefreshButton className="bg-white/15 text-white hover:bg-white/25 border-0" />
                             <Button size="sm" asChild className="bg-white text-indigo-950 hover:bg-white/90 font-semibold">
                                 <a href={exportUrl}>
                                     <Download className="mr-1.5 h-4 w-4" />

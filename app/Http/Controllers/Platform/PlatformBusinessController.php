@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
 use App\Services\Platform\PlatformBusinessService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -26,6 +29,68 @@ class PlatformBusinessController extends Controller
         return Inertia::render('platform/pages/Businesses', array_merge($data, [
             'admin' => $this->currentAdminPayload(),
         ]));
+    }
+
+    public function show(int $id): JsonResponse
+    {
+        $business = DB::table('businesses')->where('id', $id)->first();
+        abort_if(!$business, 404, 'Business not found.');
+
+        $shops = Schema::hasTable('shops')
+            ? DB::table('shops')->where('business_id', $id)->get(['id', 'code', 'name', 'address', 'status'])
+            : collect();
+
+        $warehouses = Schema::hasTable('warehouses')
+            ? DB::table('warehouses')->where('business_id', $id)->get(['id', 'code', 'name', 'address', 'status'])
+            : collect();
+
+        $owners = Schema::hasTable('business_users')
+            ? DB::table('business_users as bu')
+                ->join('users as u', 'bu.user_id', '=', 'u.id')
+                ->where('bu.business_id', $id)
+                ->select('u.id', 'u.name', 'u.email', 'bu.role', 'bu.status', 'bu.joined_at')
+                ->get()
+            : collect();
+
+        $lifecycle = Schema::hasTable('business_lifecycle_histories')
+            ? DB::table('business_lifecycle_histories')
+                ->where('business_id', $id)
+                ->orderByDesc('created_at')
+                ->limit(20)
+                ->get()
+            : collect();
+
+        $activity = Schema::hasTable('platform_activities')
+            ? DB::table('platform_activities')
+                ->where('details', 'like', "%{$business->name}%")
+                ->orderByDesc('created_at')
+                ->limit(20)
+                ->get()
+            : collect();
+
+        $completedSteps = 1;
+        if ($owners->isNotEmpty()) $completedSteps++;
+        if ($shops->isNotEmpty()) $completedSteps++;
+        if ($warehouses->isNotEmpty()) $completedSteps++;
+        $onboardingPercent = (int) round(($completedSteps / 5) * 100);
+
+        return response()->json([
+            'business' => $business,
+            'counts' => [
+                'shops' => $shops->count(),
+                'warehouses' => $warehouses->count(),
+                'employees' => $owners->count(),
+                'users' => $owners->where('status', 'active')->count(),
+                'modules' => 1,
+                'onboarding_percent' => $onboardingPercent,
+            ],
+            'owners' => $owners,
+            'shops' => $shops,
+            'warehouses' => $warehouses,
+            'employees' => $owners,
+            'lifecycle_history' => $lifecycle,
+            'activity' => $activity,
+        ]);
     }
 
     public function update(Request $request, int $id): RedirectResponse

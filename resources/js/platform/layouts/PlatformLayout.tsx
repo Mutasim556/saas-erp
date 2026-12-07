@@ -3,15 +3,20 @@ import { NavigationSearch } from '@/components/navigation-search';
 import { type NavSection } from '@/types/navigation';
 import { Button } from '@/components/ui/button';
 import { useAppearance } from '@/hooks/use-appearance';
+import PlatformSidebar from '@/platform/components/navigation/PlatformSidebar';
 import { PLATFORM_PALETTES, type PlatformPaletteKey, usePlatformTheme } from '@/platform/hooks/use-platform-theme';
 import { Link, router } from '@inertiajs/react';
 import {
     Activity,
     Building2,
+    DollarSign,
+    GitCompare,
     History,
+    Layers,
     LayoutDashboard,
     LogOut,
     Menu,
+    Package,
     Palette,
     PanelLeftClose,
     PanelLeftOpen,
@@ -48,6 +53,17 @@ const NAV_GROUPS = [
             { label: 'Businesses', href: '/admin/businesses', icon: Building2 },
             { label: 'Register Business', href: '/admin/businesses/create', icon: PlusCircle },
             { label: 'Lifecycle History', href: '/admin/businesses/lifecycle-history', icon: History },
+        ],
+    },
+    {
+        label: 'SUBSCRIPTION MANAGEMENT',
+        items: [
+            { label: 'Subscription Packages', href: '/admin/packages', icon: Package },
+            { label: 'Feature Catalog', href: '/admin/packages/features', icon: Layers },
+            { label: 'Pricing Management', href: '/admin/packages/pricing', icon: DollarSign },
+            { label: 'Compare Packages', href: '/admin/packages/compare', icon: GitCompare },
+            { label: 'Package History', href: '/admin/packages/history', icon: History },
+            { label: 'Package Settings', href: '/admin/packages/settings', icon: Settings },
         ],
     },
     {
@@ -122,147 +138,33 @@ export default function PlatformLayout({ admin, title = 'Platform Overview', chi
             `}</style>
             {/* Desktop Sidebar */}
             <aside
-                className={`hidden h-full shrink-0 flex-col text-slate-200 transition-[width] duration-200 lg:flex ${
-                    collapsed ? 'w-[72px]' : 'w-[248px]'
+                className={`hidden h-full shrink-0 transition-[width] duration-200 lg:block ${
+                    collapsed ? 'w-[72px]' : 'w-[268px]'
                 }`}
-                style={{ background: prefs.sidebarStyle === 'gradient' ? paletteConfig.sidebar : paletteConfig.sidebarSolid }}
             >
-                <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-white/10 px-4">
-                    <div className="flex items-center gap-3 overflow-hidden">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
-                            <ShieldCheck className="h-5 w-5" />
-                        </div>
-                        {!collapsed && (
-                            <div className="min-w-0">
-                                <div className="truncate text-sm font-semibold text-white">SaaS Platform</div>
-                                <div className="truncate text-[11px] text-indigo-300">Control Center</div>
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3">
-                    {NAV_GROUPS.map((group) => (
-                        <div key={group.label} className="space-y-1">
-                            {!collapsed && (
-                                <div className="px-3 pb-1 text-[10px] font-semibold tracking-wider text-slate-400">
-                                    {group.label}
-                                </div>
-                            )}
-                            {group.items.map((item) => {
-                                const Icon = item.icon;
-                                const active = currentPath === item.href;
-                                return (
-                                    <Link
-                                        key={item.href}
-                                        href={item.href}
-                                        title={collapsed ? item.label : undefined}
-                                        style={
-                                            active
-                                                ? {
-                                                      backgroundImage: ACTIVE_NAV_GRADIENT,
-                                                  }
-                                                : undefined
-                                        }
-                                        className={`relative flex h-[42px] items-center gap-3 overflow-hidden rounded-xl px-3 text-[13px] font-medium transition-all duration-200 ${
-                                            active
-                                                ? 'text-white shadow-[0_6px_20px_rgba(0,43,105,0.5)]'
-                                                : 'text-slate-200 hover:bg-white/10 hover:text-white'
-                                        }`}
-                                    >
-                                        {active && (
-                                            <span
-                                                aria-hidden="true"
-                                                className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/15 to-transparent animate-[platformActiveShimmer_6s_ease-in-out_infinite]"
-                                            />
-                                        )}
-                                        <Icon className="relative z-10 h-[19px] w-[19px] shrink-0" />
-                                        {!collapsed && <span className="relative z-10 truncate">{item.label}</span>}
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    ))}
-                </nav>
-
-                {admin && (
-                    <div className="shrink-0 border-t border-white/10 p-3">
-                        {!collapsed && (
-                            <div className="mb-2 px-2">
-                                <div className="truncate text-xs font-semibold text-white">{admin.name}</div>
-                                <div className="truncate text-[11px] text-indigo-300">{admin.role}</div>
-                            </div>
-                        )}
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => router.post('/admin/logout')}
-                            title={collapsed ? 'Sign Out' : undefined}
-                            className="w-full justify-start gap-2.5 text-slate-200 hover:bg-white/10 hover:text-white"
-                        >
-                            <LogOut className="h-4 w-4 shrink-0" />
-                            {!collapsed && <span>Sign Out</span>}
-                        </Button>
-                    </div>
-                )}
+                <PlatformSidebar
+                    admin={admin}
+                    currentPath={currentPath}
+                    collapsed={collapsed}
+                    sidebarBackground={prefs.sidebarStyle === 'gradient' ? paletteConfig.sidebar : paletteConfig.sidebarSolid}
+                    activeGradient={paletteConfig.primary}
+                />
             </aside>
 
             {/* Mobile Drawer */}
             {mobileOpen && (
                 <div className="fixed inset-0 z-50 flex lg:hidden">
                     <div className="fixed inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-                    <aside
-                        className="relative z-10 flex w-64 flex-col text-slate-200"
-                        style={{ background: 'linear-gradient(180deg, #101828 0%, #202447 100%)' }}
-                    >
-                        <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
-                            <span className="text-sm font-semibold text-white">SaaS Platform</span>
-                            <button type="button" onClick={() => setMobileOpen(false)}>
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
-                        <nav className="flex-1 space-y-4 overflow-y-auto p-3">
-                            {NAV_GROUPS.map((group) => (
-                                <div key={group.label} className="space-y-1">
-                                    <div className="px-3 pb-1 text-[10px] font-semibold tracking-wider text-slate-400">
-                                        {group.label}
-                                    </div>
-                                    {group.items.map((item) => {
-                                        const Icon = item.icon;
-                                        const active = currentPath === item.href;
-                                        return (
-                                            <Link
-                                                key={item.href}
-                                                href={item.href}
-                                                onClick={() => setMobileOpen(false)}
-                                                style={
-                                                    active
-                                                        ? {
-                                                              backgroundImage: ACTIVE_NAV_GRADIENT,
-                                                          }
-                                                        : undefined
-                                                }
-                                                className={`relative flex h-[42px] items-center gap-3 overflow-hidden rounded-xl px-3 text-[13px] font-medium transition-all duration-200 ${
-                                                    active
-                                                        ? 'text-white shadow-[0_6px_20px_rgba(0,43,105,0.5)]'
-                                                        : 'text-slate-200 hover:bg-white/10 hover:text-white'
-                                                }`}
-                                            >
-                                                {active && (
-                                                    <span
-                                                        aria-hidden="true"
-                                                        className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/15 to-transparent animate-[platformActiveShimmer_6s_ease-in-out_infinite]"
-                                                    />
-                                                )}
-                                                <Icon className="relative z-10 h-[19px] w-[19px]" />
-                                                <span className="relative z-10">{item.label}</span>
-                                            </Link>
-                                        );
-                                    })}
-                                </div>
-                            ))}
-                        </nav>
+                    <aside className="relative z-10 w-[min(88vw,300px)] h-full">
+                        <PlatformSidebar
+                            admin={admin}
+                            currentPath={currentPath}
+                            collapsed={false}
+                            isMobile
+                            sidebarBackground={prefs.sidebarStyle === 'gradient' ? paletteConfig.sidebar : paletteConfig.sidebarSolid}
+                            activeGradient={paletteConfig.primary}
+                            onNavigate={() => setMobileOpen(false)}
+                        />
                     </aside>
                 </div>
             )}

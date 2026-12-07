@@ -1,0 +1,22 @@
+{
+    "name": "nwidart/saasadmin",
+    "description": "SaaSAdmin Platform Administration Module",
+    "authors": [
+        {
+            "name": "SaaS ERP",
+            "email": "admin@platform.local"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Modules\\SaaSAdmin\\": "app/",
+            "Modules\\SaaSAdmin\\Database\\Factories\\": "database/factories/",
+            "Modules\\SaaSAdmin\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\SaaSAdmin\\Tests\\": "tests/"
+        }
+    }
+}

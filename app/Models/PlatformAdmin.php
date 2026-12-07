@@ -12,11 +12,19 @@ class PlatformAdmin extends Authenticatable
     protected $table = 'platform_admins';
 
     protected $fillable = [
+        'reference',
         'name',
         'email',
+        'phone',
+        'designation',
+        'preferred_language',
+        'avatar_path',
         'password',
         'role',
         'status',
+        'is_protected',
+        'must_change_password',
+        'invitation_status',
         'last_login_at',
     ];
 
@@ -30,6 +38,8 @@ class PlatformAdmin extends Authenticatable
         return [
             'password' => 'hashed',
             'last_login_at' => 'datetime',
+            'is_protected' => 'boolean',
+            'must_change_password' => 'boolean',
         ];
     }
 

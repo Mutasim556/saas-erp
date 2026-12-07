@@ -1,3 +1,5 @@
+import BusinessDetailsModal, { type DetailsTabKey } from '@/platform/components/BusinessDetailsModal';
+import EditBusinessModal from '@/platform/components/EditBusinessModal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,12 +15,14 @@ import {
     DropdownMenuCheckboxItem,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SearchableSelect } from '@/components/ui/searchable-select';
+import RefreshButton from '@/platform/components/RefreshButton';
 import PlatformLayout from '@/platform/layouts/PlatformLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
@@ -41,6 +45,7 @@ import {
     Download,
     Edit3,
     Eye,
+    History,
     MoreHorizontal,
     Plus,
     Power,
@@ -357,42 +362,115 @@ export default function PlatformBusinesses({ admin, kpis, businesses, filters, a
                                     <MoreHorizontal className="h-4 w-4" />
                                 </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuContent align="end" className="w-72 rounded-xl p-1.5">
+                                <DropdownMenuLabel className="px-3 py-1 text-[11px] font-semibold tracking-wider text-muted-foreground">
+                                    BUSINESS MANAGEMENT
+                                </DropdownMenuLabel>
                                 <DropdownMenuItem
+                                    className="h-10 px-3"
                                     onClick={() => {
                                         setSelectedRowId(b.id);
                                         setDetailsBusiness(b);
                                         setDetailsTab('overview');
                                     }}
                                 >
-                                    <Eye className="mr-2 h-4 w-4" />
+                                    <Eye className="mr-2.5 h-4 w-4" />
                                     View Business Details
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => openEditModal(b)}>
-                                    <Edit3 className="mr-2 h-4 w-4" />
+                                <DropdownMenuItem className="h-10 px-3" onClick={() => openEditModal(b)}>
+                                    <Edit3 className="mr-2.5 h-4 w-4" />
                                     Edit Business
                                 </DropdownMenuItem>
+
                                 <DropdownMenuSeparator />
+                                <DropdownMenuLabel className="px-3 py-1 text-[11px] font-semibold tracking-wider text-muted-foreground">
+                                    PEOPLE & LOCATIONS
+                                </DropdownMenuLabel>
+                                <DropdownMenuItem
+                                    className="h-10 px-3"
+                                    onClick={() => {
+                                        setSelectedRowId(b.id);
+                                        setDetailsBusiness(b);
+                                        setDetailsTab('owners' as DetailsTabKey);
+                                    }}
+                                >
+                                    <Users className="mr-2.5 h-4 w-4" />
+                                    Manage Owners
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    className="h-10 px-3"
+                                    onClick={() => {
+                                        setSelectedRowId(b.id);
+                                        setDetailsBusiness(b);
+                                        setDetailsTab('locations' as DetailsTabKey);
+                                    }}
+                                >
+                                    <Store className="mr-2.5 h-4 w-4" />
+                                    View Shops & Warehouses
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    className="h-10 px-3"
+                                    onClick={() => {
+                                        setSelectedRowId(b.id);
+                                        setDetailsBusiness(b);
+                                        setDetailsTab('employees' as DetailsTabKey);
+                                    }}
+                                >
+                                    <Users className="mr-2.5 h-4 w-4" />
+                                    Review Employees
+                                </DropdownMenuItem>
+
+                                <DropdownMenuSeparator />
+                                <DropdownMenuLabel className="px-3 py-1 text-[11px] font-semibold tracking-wider text-muted-foreground">
+                                    CONFIGURATION & HISTORY
+                                </DropdownMenuLabel>
+                                <DropdownMenuItem
+                                    className="h-10 px-3"
+                                    onClick={() => {
+                                        setSelectedRowId(b.id);
+                                        setDetailsBusiness(b);
+                                        setDetailsTab('onboarding' as DetailsTabKey);
+                                    }}
+                                >
+                                    <CheckCircle2 className="mr-2.5 h-4 w-4" />
+                                    Review Onboarding
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    className="h-10 px-3"
+                                    onClick={() => {
+                                        setSelectedRowId(b.id);
+                                        setDetailsBusiness(b);
+                                        setDetailsTab('lifecycle' as DetailsTabKey);
+                                    }}
+                                >
+                                    <History className="mr-2.5 h-4 w-4" />
+                                    Lifecycle History
+                                </DropdownMenuItem>
+
+                                <DropdownMenuSeparator />
+                                <DropdownMenuLabel className="px-3 py-1 text-[11px] font-semibold tracking-wider text-muted-foreground">
+                                    LIFECYCLE ACTIONS
+                                </DropdownMenuLabel>
                                 {b.status === 'active' ? (
                                     <DropdownMenuItem
-                                        className="text-rose-600 focus:text-rose-600"
+                                        className="h-10 px-3 text-rose-600 focus:text-rose-600"
                                         onClick={() => {
                                             statusForm.setData({ status: 'suspended', reason: '' });
                                             setStatusModal({ business: b, target: 'suspended' });
                                         }}
                                     >
-                                        <ShieldAlert className="mr-2 h-4 w-4" />
+                                        <ShieldAlert className="mr-2.5 h-4 w-4" />
                                         Suspend Business
                                     </DropdownMenuItem>
                                 ) : (
                                     <DropdownMenuItem
-                                        className="text-emerald-600 focus:text-emerald-600"
+                                        className="h-10 px-3 text-emerald-600 focus:text-emerald-600"
                                         onClick={() => {
                                             statusForm.setData({ status: 'active', reason: '' });
                                             setStatusModal({ business: b, target: 'active' });
                                         }}
                                     >
-                                        <Power className="mr-2 h-4 w-4" />
+                                        <Power className="mr-2.5 h-4 w-4" />
                                         {b.status === 'suspended' ? 'Reactivate Business' : 'Activate Business'}
                                     </DropdownMenuItem>
                                 )}
@@ -497,16 +575,7 @@ export default function PlatformBusinesses({ admin, kpis, businesses, filters, a
                             </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
-                            <Button
-                                type="button"
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => router.reload()}
-                                className="bg-white/15 text-white hover:bg-white/25 border-0"
-                            >
-                                <RefreshCw className="mr-1.5 h-4 w-4" />
-                                Refresh
-                            </Button>
+                            <RefreshButton className="bg-white/15 text-white hover:bg-white/25 border-0" />
                             <Button
                                 type="button"
                                 variant="secondary"
@@ -1204,6 +1273,23 @@ export default function PlatformBusinesses({ admin, kpis, businesses, filters, a
                     </form>
                 </DialogContent>
             </Dialog>
+
+            <BusinessDetailsModal
+                businessId={detailsBusiness?.id ?? null}
+                initialTab={detailsTab as DetailsTabKey}
+                open={!!detailsBusiness}
+                onOpenChange={(open) => !open && setDetailsBusiness(null)}
+                onEditClick={(id) => {
+                    const found = businesses.data.find((x) => x.id === id) ?? null;
+                    setEditBusiness(found);
+                }}
+            />
+
+            <EditBusinessModal
+                businessId={editBusiness?.id ?? null}
+                open={!!editBusiness}
+                onOpenChange={(open) => !open && setEditBusiness(null)}
+            />
         </PlatformLayout>
     );
 }

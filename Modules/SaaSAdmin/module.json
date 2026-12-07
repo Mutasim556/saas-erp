@@ -1,0 +1,11 @@
+{
+    "name": "SaaSAdmin",
+    "alias": "saasadmin",
+    "description": "Independent SaaS Platform Administration module (G109.5).",
+    "keywords": ["platform", "saas", "admin"],
+    "priority": 0,
+    "providers": [
+        "Modules\\SaaSAdmin\\Providers\\SaaSAdminServiceProvider"
+    ],
+    "files": []
+}

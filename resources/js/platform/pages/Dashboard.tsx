@@ -6,7 +6,8 @@ import { BusinessGrowthChart, type GrowthPoint } from '@/platform/components/Bus
 import { HorizontalRankingChart } from '@/platform/components/HorizontalRankingChart';
 import { UserGrowthAreaChart, type UserGrowthPoint } from '@/platform/components/UserGrowthAreaChart';
 import PlatformLayout from '@/platform/layouts/PlatformLayout';
-import { Head, Link, router } from '@inertiajs/react';
+import RefreshButton from '@/platform/components/RefreshButton';
+import { Head, Link } from '@inertiajs/react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
     Building2,
@@ -87,15 +88,12 @@ export default function PlatformDashboard({
                             <Button size="sm" variant="secondary" asChild>
                                 <Link href="/admin/businesses">View Businesses</Link>
                             </Button>
-                            <Button
-                                size="sm"
+                            <RefreshButton
+                                label="Refresh Data"
                                 variant="outline"
-                                onClick={() => router.reload()}
+                                iconClassName="mr-1.5 h-3.5 w-3.5"
                                 className="border-white/25 bg-white/10 text-white hover:bg-white/20"
-                            >
-                                <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-                                Refresh Data
-                            </Button>
+                            />
                         </div>
                     </div>
 
