@@ -71,6 +71,7 @@ const NAV_GROUPS = [
         items: [
             { label: 'Administrators', href: '/admin/administrators', icon: Users },
             { label: 'Platform Activity', href: '/admin/activity', icon: Activity },
+            { label: 'Cloudflare Firewall', href: '/admin/security/cloudflare', icon: ShieldCheck },
             { label: 'Platform Settings', href: '/admin/settings', icon: Settings },
         ],
     },

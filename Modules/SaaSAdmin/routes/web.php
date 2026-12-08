@@ -6,6 +6,12 @@ use Modules\SaaSAdmin\Http\Controllers\Packages\PlatformPackageController;
 use Modules\SaaSAdmin\Http\Controllers\PlatformActivityController;
 use Modules\SaaSAdmin\Http\Controllers\PlatformAdministratorController;
 use Modules\SaaSAdmin\Http\Controllers\PlatformSettingsController;
+use Modules\SaaSAdmin\Http\Controllers\Security\AutoBlockingController;
+use Modules\SaaSAdmin\Http\Controllers\Security\CloudflareSecurityController;
+use Modules\SaaSAdmin\Http\Controllers\Security\DatabaseSecurityController;
+use Modules\SaaSAdmin\Http\Controllers\Security\DeviceSecurityController;
+use Modules\SaaSAdmin\Http\Controllers\Security\FileIntegrityController;
+use Modules\SaaSAdmin\Http\Controllers\Security\VulnerabilityController;
 use Modules\SaaSAdmin\Http\Controllers\Security\GeoIpProviderController;
 use Modules\SaaSAdmin\Http\Controllers\Security\GeoSecurityController;
 use Modules\SaaSAdmin\Http\Controllers\Security\SecurityCenterController;
@@ -54,7 +60,59 @@ Route::prefix('admin')
             Route::post('/{id}/toggle', [PlatformAdministratorController::class, 'toggle'])
                 ->whereNumber('id')
                 ->name('.toggle');
+            Route::prefix('security/cloudflare')->name('security.cloudflare')->group(function () {
+            Route::get('/', [CloudflareSecurityController::class, 'index']);
+            Route::post('/connection', [CloudflareSecurityController::class, 'saveConnection'])->name('.connection');
+            Route::delete('/token', [CloudflareSecurityController::class, 'removeToken'])->name('.token.remove');
+            Route::post('/rules', [CloudflareSecurityController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [CloudflareSecurityController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::delete('/rules/{id}', [CloudflareSecurityController::class, 'destroyRule'])->whereNumber('id')->name('.rules.destroy');
+            Route::post('/sync', [CloudflareSecurityController::class, 'syncNow'])->name('.sync');
         });
+
+        Route::prefix('security/auto-blocking')->name('security.auto-blocking')->group(function () {
+            Route::get('/', [AutoBlockingController::class, 'index']);
+            Route::put('/settings', [AutoBlockingController::class, 'updateSettings'])->name('.settings');
+            Route::post('/rules', [AutoBlockingController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [AutoBlockingController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::post('/restrictions', [AutoBlockingController::class, 'storeRestriction'])->name('.restrictions.store');
+            Route::post('/restrictions/{id}/release', [AutoBlockingController::class, 'releaseRestriction'])->whereNumber('id')->name('.restrictions.release');
+            Route::post('/whitelist', [AutoBlockingController::class, 'storeWhitelist'])->name('.whitelist.store');
+            Route::delete('/whitelist/{id}', [AutoBlockingController::class, 'destroyWhitelist'])->whereNumber('id')->name('.whitelist.destroy');
+            Route::post('/simulate', [AutoBlockingController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/devices')->name('security.devices')->group(function () {
+            Route::get('/', [DeviceSecurityController::class, 'index']);
+            Route::post('/{id}/approve', [DeviceSecurityController::class, 'approve'])->whereNumber('id')->name('.approve');
+            Route::post('/{id}/reject', [DeviceSecurityController::class, 'reject'])->whereNumber('id')->name('.reject');
+            Route::post('/{id}/revoke', [DeviceSecurityController::class, 'revoke'])->whereNumber('id')->name('.revoke');
+            Route::post('/sessions/revoke', [DeviceSecurityController::class, 'revokeSession'])->name('.sessions.revoke');
+            Route::post('/terminals', [DeviceSecurityController::class, 'storeTerminal'])->name('.terminals.store');
+            Route::post('/business-policies', [DeviceSecurityController::class, 'saveBusinessPolicy'])->name('.business-policies.save');
+            Route::put('/settings', [DeviceSecurityController::class, 'updateSettings'])->name('.settings');
+            Route::post('/simulate', [DeviceSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/file-integrity')->name('security.file-integrity')->group(function () {
+            Route::get('/', [FileIntegrityController::class, 'index']);
+            Route::post('/baselines', [FileIntegrityController::class, 'createBaseline'])->name('.baselines.store');
+            Route::post('/scans', [FileIntegrityController::class, 'runScan'])->name('.scans.run');
+            Route::post('/findings/{id}/review', [FileIntegrityController::class, 'reviewFinding'])->whereNumber('id')->name('.findings.review');
+            Route::put('/settings', [FileIntegrityController::class, 'updateSettings'])->name('.settings');
+        });
+
+        Route::prefix('security/database')->name('security.database')->group(function () {
+            Route::get('/', [DatabaseSecurityController::class, 'index']);
+            Route::post('/simulate', [DatabaseSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/vulnerabilities')->name('security.vulnerabilities')->group(function () {
+            Route::get('/', [VulnerabilityController::class, 'index']);
+            Route::post('/scans', [VulnerabilityController::class, 'runScan'])->name('.scans.run');
+            Route::get('/sbom/download', [VulnerabilityController::class, 'downloadSbom'])->name('.sbom.download');
+        });
+    });
 
         Route::prefix('settings')->name('settings')->group(function () {
             Route::get('/', [PlatformSettingsController::class, 'index']);
@@ -69,7 +127,59 @@ Route::prefix('admin')
                 ->name('.section');
             Route::put('/{section}', [PlatformSettingsController::class, 'update'])->name('.section.update');
             Route::post('/{section}/restore', [PlatformSettingsController::class, 'restoreDefaults'])->name('.section.restore');
+            Route::prefix('security/cloudflare')->name('security.cloudflare')->group(function () {
+            Route::get('/', [CloudflareSecurityController::class, 'index']);
+            Route::post('/connection', [CloudflareSecurityController::class, 'saveConnection'])->name('.connection');
+            Route::delete('/token', [CloudflareSecurityController::class, 'removeToken'])->name('.token.remove');
+            Route::post('/rules', [CloudflareSecurityController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [CloudflareSecurityController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::delete('/rules/{id}', [CloudflareSecurityController::class, 'destroyRule'])->whereNumber('id')->name('.rules.destroy');
+            Route::post('/sync', [CloudflareSecurityController::class, 'syncNow'])->name('.sync');
         });
+
+        Route::prefix('security/auto-blocking')->name('security.auto-blocking')->group(function () {
+            Route::get('/', [AutoBlockingController::class, 'index']);
+            Route::put('/settings', [AutoBlockingController::class, 'updateSettings'])->name('.settings');
+            Route::post('/rules', [AutoBlockingController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [AutoBlockingController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::post('/restrictions', [AutoBlockingController::class, 'storeRestriction'])->name('.restrictions.store');
+            Route::post('/restrictions/{id}/release', [AutoBlockingController::class, 'releaseRestriction'])->whereNumber('id')->name('.restrictions.release');
+            Route::post('/whitelist', [AutoBlockingController::class, 'storeWhitelist'])->name('.whitelist.store');
+            Route::delete('/whitelist/{id}', [AutoBlockingController::class, 'destroyWhitelist'])->whereNumber('id')->name('.whitelist.destroy');
+            Route::post('/simulate', [AutoBlockingController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/devices')->name('security.devices')->group(function () {
+            Route::get('/', [DeviceSecurityController::class, 'index']);
+            Route::post('/{id}/approve', [DeviceSecurityController::class, 'approve'])->whereNumber('id')->name('.approve');
+            Route::post('/{id}/reject', [DeviceSecurityController::class, 'reject'])->whereNumber('id')->name('.reject');
+            Route::post('/{id}/revoke', [DeviceSecurityController::class, 'revoke'])->whereNumber('id')->name('.revoke');
+            Route::post('/sessions/revoke', [DeviceSecurityController::class, 'revokeSession'])->name('.sessions.revoke');
+            Route::post('/terminals', [DeviceSecurityController::class, 'storeTerminal'])->name('.terminals.store');
+            Route::post('/business-policies', [DeviceSecurityController::class, 'saveBusinessPolicy'])->name('.business-policies.save');
+            Route::put('/settings', [DeviceSecurityController::class, 'updateSettings'])->name('.settings');
+            Route::post('/simulate', [DeviceSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/file-integrity')->name('security.file-integrity')->group(function () {
+            Route::get('/', [FileIntegrityController::class, 'index']);
+            Route::post('/baselines', [FileIntegrityController::class, 'createBaseline'])->name('.baselines.store');
+            Route::post('/scans', [FileIntegrityController::class, 'runScan'])->name('.scans.run');
+            Route::post('/findings/{id}/review', [FileIntegrityController::class, 'reviewFinding'])->whereNumber('id')->name('.findings.review');
+            Route::put('/settings', [FileIntegrityController::class, 'updateSettings'])->name('.settings');
+        });
+
+        Route::prefix('security/database')->name('security.database')->group(function () {
+            Route::get('/', [DatabaseSecurityController::class, 'index']);
+            Route::post('/simulate', [DatabaseSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/vulnerabilities')->name('security.vulnerabilities')->group(function () {
+            Route::get('/', [VulnerabilityController::class, 'index']);
+            Route::post('/scans', [VulnerabilityController::class, 'runScan'])->name('.scans.run');
+            Route::get('/sbom/download', [VulnerabilityController::class, 'downloadSbom'])->name('.sbom.download');
+        });
+    });
 
         Route::prefix('activity')->name('activity')->group(function () {
             Route::get('/', [PlatformActivityController::class, 'index']);
@@ -77,7 +187,59 @@ Route::prefix('admin')
             Route::get('/{event}', [PlatformActivityController::class, 'show'])
                 ->whereNumber('event')
                 ->name('.show');
+            Route::prefix('security/cloudflare')->name('security.cloudflare')->group(function () {
+            Route::get('/', [CloudflareSecurityController::class, 'index']);
+            Route::post('/connection', [CloudflareSecurityController::class, 'saveConnection'])->name('.connection');
+            Route::delete('/token', [CloudflareSecurityController::class, 'removeToken'])->name('.token.remove');
+            Route::post('/rules', [CloudflareSecurityController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [CloudflareSecurityController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::delete('/rules/{id}', [CloudflareSecurityController::class, 'destroyRule'])->whereNumber('id')->name('.rules.destroy');
+            Route::post('/sync', [CloudflareSecurityController::class, 'syncNow'])->name('.sync');
         });
+
+        Route::prefix('security/auto-blocking')->name('security.auto-blocking')->group(function () {
+            Route::get('/', [AutoBlockingController::class, 'index']);
+            Route::put('/settings', [AutoBlockingController::class, 'updateSettings'])->name('.settings');
+            Route::post('/rules', [AutoBlockingController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [AutoBlockingController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::post('/restrictions', [AutoBlockingController::class, 'storeRestriction'])->name('.restrictions.store');
+            Route::post('/restrictions/{id}/release', [AutoBlockingController::class, 'releaseRestriction'])->whereNumber('id')->name('.restrictions.release');
+            Route::post('/whitelist', [AutoBlockingController::class, 'storeWhitelist'])->name('.whitelist.store');
+            Route::delete('/whitelist/{id}', [AutoBlockingController::class, 'destroyWhitelist'])->whereNumber('id')->name('.whitelist.destroy');
+            Route::post('/simulate', [AutoBlockingController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/devices')->name('security.devices')->group(function () {
+            Route::get('/', [DeviceSecurityController::class, 'index']);
+            Route::post('/{id}/approve', [DeviceSecurityController::class, 'approve'])->whereNumber('id')->name('.approve');
+            Route::post('/{id}/reject', [DeviceSecurityController::class, 'reject'])->whereNumber('id')->name('.reject');
+            Route::post('/{id}/revoke', [DeviceSecurityController::class, 'revoke'])->whereNumber('id')->name('.revoke');
+            Route::post('/sessions/revoke', [DeviceSecurityController::class, 'revokeSession'])->name('.sessions.revoke');
+            Route::post('/terminals', [DeviceSecurityController::class, 'storeTerminal'])->name('.terminals.store');
+            Route::post('/business-policies', [DeviceSecurityController::class, 'saveBusinessPolicy'])->name('.business-policies.save');
+            Route::put('/settings', [DeviceSecurityController::class, 'updateSettings'])->name('.settings');
+            Route::post('/simulate', [DeviceSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/file-integrity')->name('security.file-integrity')->group(function () {
+            Route::get('/', [FileIntegrityController::class, 'index']);
+            Route::post('/baselines', [FileIntegrityController::class, 'createBaseline'])->name('.baselines.store');
+            Route::post('/scans', [FileIntegrityController::class, 'runScan'])->name('.scans.run');
+            Route::post('/findings/{id}/review', [FileIntegrityController::class, 'reviewFinding'])->whereNumber('id')->name('.findings.review');
+            Route::put('/settings', [FileIntegrityController::class, 'updateSettings'])->name('.settings');
+        });
+
+        Route::prefix('security/database')->name('security.database')->group(function () {
+            Route::get('/', [DatabaseSecurityController::class, 'index']);
+            Route::post('/simulate', [DatabaseSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/vulnerabilities')->name('security.vulnerabilities')->group(function () {
+            Route::get('/', [VulnerabilityController::class, 'index']);
+            Route::post('/scans', [VulnerabilityController::class, 'runScan'])->name('.scans.run');
+            Route::get('/sbom/download', [VulnerabilityController::class, 'downloadSbom'])->name('.sbom.download');
+        });
+    });
 
         Route::prefix('packages')->name('packages')->group(function () {
             Route::get('/', [PlatformPackageController::class, 'index']);
@@ -96,7 +258,59 @@ Route::prefix('admin')
             Route::post('/{package}/duplicate', [PlatformPackageController::class, 'duplicate'])->whereNumber('package')->name('.duplicate');
             Route::post('/{package}/archive', [PlatformPackageController::class, 'archive'])->whereNumber('package')->name('.archive');
             Route::post('/{package}/restore', [PlatformPackageController::class, 'restore'])->whereNumber('package')->name('.restore');
+            Route::prefix('security/cloudflare')->name('security.cloudflare')->group(function () {
+            Route::get('/', [CloudflareSecurityController::class, 'index']);
+            Route::post('/connection', [CloudflareSecurityController::class, 'saveConnection'])->name('.connection');
+            Route::delete('/token', [CloudflareSecurityController::class, 'removeToken'])->name('.token.remove');
+            Route::post('/rules', [CloudflareSecurityController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [CloudflareSecurityController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::delete('/rules/{id}', [CloudflareSecurityController::class, 'destroyRule'])->whereNumber('id')->name('.rules.destroy');
+            Route::post('/sync', [CloudflareSecurityController::class, 'syncNow'])->name('.sync');
         });
+
+        Route::prefix('security/auto-blocking')->name('security.auto-blocking')->group(function () {
+            Route::get('/', [AutoBlockingController::class, 'index']);
+            Route::put('/settings', [AutoBlockingController::class, 'updateSettings'])->name('.settings');
+            Route::post('/rules', [AutoBlockingController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [AutoBlockingController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::post('/restrictions', [AutoBlockingController::class, 'storeRestriction'])->name('.restrictions.store');
+            Route::post('/restrictions/{id}/release', [AutoBlockingController::class, 'releaseRestriction'])->whereNumber('id')->name('.restrictions.release');
+            Route::post('/whitelist', [AutoBlockingController::class, 'storeWhitelist'])->name('.whitelist.store');
+            Route::delete('/whitelist/{id}', [AutoBlockingController::class, 'destroyWhitelist'])->whereNumber('id')->name('.whitelist.destroy');
+            Route::post('/simulate', [AutoBlockingController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/devices')->name('security.devices')->group(function () {
+            Route::get('/', [DeviceSecurityController::class, 'index']);
+            Route::post('/{id}/approve', [DeviceSecurityController::class, 'approve'])->whereNumber('id')->name('.approve');
+            Route::post('/{id}/reject', [DeviceSecurityController::class, 'reject'])->whereNumber('id')->name('.reject');
+            Route::post('/{id}/revoke', [DeviceSecurityController::class, 'revoke'])->whereNumber('id')->name('.revoke');
+            Route::post('/sessions/revoke', [DeviceSecurityController::class, 'revokeSession'])->name('.sessions.revoke');
+            Route::post('/terminals', [DeviceSecurityController::class, 'storeTerminal'])->name('.terminals.store');
+            Route::post('/business-policies', [DeviceSecurityController::class, 'saveBusinessPolicy'])->name('.business-policies.save');
+            Route::put('/settings', [DeviceSecurityController::class, 'updateSettings'])->name('.settings');
+            Route::post('/simulate', [DeviceSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/file-integrity')->name('security.file-integrity')->group(function () {
+            Route::get('/', [FileIntegrityController::class, 'index']);
+            Route::post('/baselines', [FileIntegrityController::class, 'createBaseline'])->name('.baselines.store');
+            Route::post('/scans', [FileIntegrityController::class, 'runScan'])->name('.scans.run');
+            Route::post('/findings/{id}/review', [FileIntegrityController::class, 'reviewFinding'])->whereNumber('id')->name('.findings.review');
+            Route::put('/settings', [FileIntegrityController::class, 'updateSettings'])->name('.settings');
+        });
+
+        Route::prefix('security/database')->name('security.database')->group(function () {
+            Route::get('/', [DatabaseSecurityController::class, 'index']);
+            Route::post('/simulate', [DatabaseSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/vulnerabilities')->name('security.vulnerabilities')->group(function () {
+            Route::get('/', [VulnerabilityController::class, 'index']);
+            Route::post('/scans', [VulnerabilityController::class, 'runScan'])->name('.scans.run');
+            Route::get('/sbom/download', [VulnerabilityController::class, 'downloadSbom'])->name('.sbom.download');
+        });
+    });
 
         Route::prefix('security')->name('security')->group(function () {
             Route::get('/', [SecurityCenterController::class, 'overview'])->name('.overview');
@@ -125,7 +339,59 @@ Route::prefix('admin')
                 Route::post('/{evidence}/verify', [SecurityEvidenceController::class, 'verify'])->whereNumber('evidence')->name('.verify');
                 Route::get('/{evidence}/preview/{format}', [SecurityEvidenceController::class, 'preview'])->whereNumber('evidence')->name('.preview');
                 Route::get('/{evidence}/download/{format}', [SecurityEvidenceController::class, 'download'])->whereNumber('evidence')->name('.download');
-            });
+                Route::prefix('security/cloudflare')->name('security.cloudflare')->group(function () {
+            Route::get('/', [CloudflareSecurityController::class, 'index']);
+            Route::post('/connection', [CloudflareSecurityController::class, 'saveConnection'])->name('.connection');
+            Route::delete('/token', [CloudflareSecurityController::class, 'removeToken'])->name('.token.remove');
+            Route::post('/rules', [CloudflareSecurityController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [CloudflareSecurityController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::delete('/rules/{id}', [CloudflareSecurityController::class, 'destroyRule'])->whereNumber('id')->name('.rules.destroy');
+            Route::post('/sync', [CloudflareSecurityController::class, 'syncNow'])->name('.sync');
+        });
+
+        Route::prefix('security/auto-blocking')->name('security.auto-blocking')->group(function () {
+            Route::get('/', [AutoBlockingController::class, 'index']);
+            Route::put('/settings', [AutoBlockingController::class, 'updateSettings'])->name('.settings');
+            Route::post('/rules', [AutoBlockingController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [AutoBlockingController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::post('/restrictions', [AutoBlockingController::class, 'storeRestriction'])->name('.restrictions.store');
+            Route::post('/restrictions/{id}/release', [AutoBlockingController::class, 'releaseRestriction'])->whereNumber('id')->name('.restrictions.release');
+            Route::post('/whitelist', [AutoBlockingController::class, 'storeWhitelist'])->name('.whitelist.store');
+            Route::delete('/whitelist/{id}', [AutoBlockingController::class, 'destroyWhitelist'])->whereNumber('id')->name('.whitelist.destroy');
+            Route::post('/simulate', [AutoBlockingController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/devices')->name('security.devices')->group(function () {
+            Route::get('/', [DeviceSecurityController::class, 'index']);
+            Route::post('/{id}/approve', [DeviceSecurityController::class, 'approve'])->whereNumber('id')->name('.approve');
+            Route::post('/{id}/reject', [DeviceSecurityController::class, 'reject'])->whereNumber('id')->name('.reject');
+            Route::post('/{id}/revoke', [DeviceSecurityController::class, 'revoke'])->whereNumber('id')->name('.revoke');
+            Route::post('/sessions/revoke', [DeviceSecurityController::class, 'revokeSession'])->name('.sessions.revoke');
+            Route::post('/terminals', [DeviceSecurityController::class, 'storeTerminal'])->name('.terminals.store');
+            Route::post('/business-policies', [DeviceSecurityController::class, 'saveBusinessPolicy'])->name('.business-policies.save');
+            Route::put('/settings', [DeviceSecurityController::class, 'updateSettings'])->name('.settings');
+            Route::post('/simulate', [DeviceSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/file-integrity')->name('security.file-integrity')->group(function () {
+            Route::get('/', [FileIntegrityController::class, 'index']);
+            Route::post('/baselines', [FileIntegrityController::class, 'createBaseline'])->name('.baselines.store');
+            Route::post('/scans', [FileIntegrityController::class, 'runScan'])->name('.scans.run');
+            Route::post('/findings/{id}/review', [FileIntegrityController::class, 'reviewFinding'])->whereNumber('id')->name('.findings.review');
+            Route::put('/settings', [FileIntegrityController::class, 'updateSettings'])->name('.settings');
+        });
+
+        Route::prefix('security/database')->name('security.database')->group(function () {
+            Route::get('/', [DatabaseSecurityController::class, 'index']);
+            Route::post('/simulate', [DatabaseSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/vulnerabilities')->name('security.vulnerabilities')->group(function () {
+            Route::get('/', [VulnerabilityController::class, 'index']);
+            Route::post('/scans', [VulnerabilityController::class, 'runScan'])->name('.scans.run');
+            Route::get('/sbom/download', [VulnerabilityController::class, 'downloadSbom'])->name('.sbom.download');
+        });
+    });
 
             Route::prefix('notifications')->name('.notifications')->group(function () {
                 Route::get('/', [SecurityNotificationController::class, 'index']);
@@ -139,8 +405,112 @@ Route::prefix('admin')
                 Route::post('/test-email', [SecurityNotificationController::class, 'sendTestEmail'])->name('.test-email');
                 Route::post('/deliveries/{id}/retry', [SecurityNotificationController::class, 'retryDelivery'])->whereNumber('id')->name('.deliveries.retry');
                 Route::post('/settings', [SecurityNotificationController::class, 'saveSettings'])->name('.settings.save');
-            });
+                Route::prefix('security/cloudflare')->name('security.cloudflare')->group(function () {
+            Route::get('/', [CloudflareSecurityController::class, 'index']);
+            Route::post('/connection', [CloudflareSecurityController::class, 'saveConnection'])->name('.connection');
+            Route::delete('/token', [CloudflareSecurityController::class, 'removeToken'])->name('.token.remove');
+            Route::post('/rules', [CloudflareSecurityController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [CloudflareSecurityController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::delete('/rules/{id}', [CloudflareSecurityController::class, 'destroyRule'])->whereNumber('id')->name('.rules.destroy');
+            Route::post('/sync', [CloudflareSecurityController::class, 'syncNow'])->name('.sync');
         });
+
+        Route::prefix('security/auto-blocking')->name('security.auto-blocking')->group(function () {
+            Route::get('/', [AutoBlockingController::class, 'index']);
+            Route::put('/settings', [AutoBlockingController::class, 'updateSettings'])->name('.settings');
+            Route::post('/rules', [AutoBlockingController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [AutoBlockingController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::post('/restrictions', [AutoBlockingController::class, 'storeRestriction'])->name('.restrictions.store');
+            Route::post('/restrictions/{id}/release', [AutoBlockingController::class, 'releaseRestriction'])->whereNumber('id')->name('.restrictions.release');
+            Route::post('/whitelist', [AutoBlockingController::class, 'storeWhitelist'])->name('.whitelist.store');
+            Route::delete('/whitelist/{id}', [AutoBlockingController::class, 'destroyWhitelist'])->whereNumber('id')->name('.whitelist.destroy');
+            Route::post('/simulate', [AutoBlockingController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/devices')->name('security.devices')->group(function () {
+            Route::get('/', [DeviceSecurityController::class, 'index']);
+            Route::post('/{id}/approve', [DeviceSecurityController::class, 'approve'])->whereNumber('id')->name('.approve');
+            Route::post('/{id}/reject', [DeviceSecurityController::class, 'reject'])->whereNumber('id')->name('.reject');
+            Route::post('/{id}/revoke', [DeviceSecurityController::class, 'revoke'])->whereNumber('id')->name('.revoke');
+            Route::post('/sessions/revoke', [DeviceSecurityController::class, 'revokeSession'])->name('.sessions.revoke');
+            Route::post('/terminals', [DeviceSecurityController::class, 'storeTerminal'])->name('.terminals.store');
+            Route::post('/business-policies', [DeviceSecurityController::class, 'saveBusinessPolicy'])->name('.business-policies.save');
+            Route::put('/settings', [DeviceSecurityController::class, 'updateSettings'])->name('.settings');
+            Route::post('/simulate', [DeviceSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/file-integrity')->name('security.file-integrity')->group(function () {
+            Route::get('/', [FileIntegrityController::class, 'index']);
+            Route::post('/baselines', [FileIntegrityController::class, 'createBaseline'])->name('.baselines.store');
+            Route::post('/scans', [FileIntegrityController::class, 'runScan'])->name('.scans.run');
+            Route::post('/findings/{id}/review', [FileIntegrityController::class, 'reviewFinding'])->whereNumber('id')->name('.findings.review');
+            Route::put('/settings', [FileIntegrityController::class, 'updateSettings'])->name('.settings');
+        });
+
+        Route::prefix('security/database')->name('security.database')->group(function () {
+            Route::get('/', [DatabaseSecurityController::class, 'index']);
+            Route::post('/simulate', [DatabaseSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/vulnerabilities')->name('security.vulnerabilities')->group(function () {
+            Route::get('/', [VulnerabilityController::class, 'index']);
+            Route::post('/scans', [VulnerabilityController::class, 'runScan'])->name('.scans.run');
+            Route::get('/sbom/download', [VulnerabilityController::class, 'downloadSbom'])->name('.sbom.download');
+        });
+    });
+            Route::prefix('security/cloudflare')->name('security.cloudflare')->group(function () {
+            Route::get('/', [CloudflareSecurityController::class, 'index']);
+            Route::post('/connection', [CloudflareSecurityController::class, 'saveConnection'])->name('.connection');
+            Route::delete('/token', [CloudflareSecurityController::class, 'removeToken'])->name('.token.remove');
+            Route::post('/rules', [CloudflareSecurityController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [CloudflareSecurityController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::delete('/rules/{id}', [CloudflareSecurityController::class, 'destroyRule'])->whereNumber('id')->name('.rules.destroy');
+            Route::post('/sync', [CloudflareSecurityController::class, 'syncNow'])->name('.sync');
+        });
+
+        Route::prefix('security/auto-blocking')->name('security.auto-blocking')->group(function () {
+            Route::get('/', [AutoBlockingController::class, 'index']);
+            Route::put('/settings', [AutoBlockingController::class, 'updateSettings'])->name('.settings');
+            Route::post('/rules', [AutoBlockingController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [AutoBlockingController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::post('/restrictions', [AutoBlockingController::class, 'storeRestriction'])->name('.restrictions.store');
+            Route::post('/restrictions/{id}/release', [AutoBlockingController::class, 'releaseRestriction'])->whereNumber('id')->name('.restrictions.release');
+            Route::post('/whitelist', [AutoBlockingController::class, 'storeWhitelist'])->name('.whitelist.store');
+            Route::delete('/whitelist/{id}', [AutoBlockingController::class, 'destroyWhitelist'])->whereNumber('id')->name('.whitelist.destroy');
+            Route::post('/simulate', [AutoBlockingController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/devices')->name('security.devices')->group(function () {
+            Route::get('/', [DeviceSecurityController::class, 'index']);
+            Route::post('/{id}/approve', [DeviceSecurityController::class, 'approve'])->whereNumber('id')->name('.approve');
+            Route::post('/{id}/reject', [DeviceSecurityController::class, 'reject'])->whereNumber('id')->name('.reject');
+            Route::post('/{id}/revoke', [DeviceSecurityController::class, 'revoke'])->whereNumber('id')->name('.revoke');
+            Route::post('/sessions/revoke', [DeviceSecurityController::class, 'revokeSession'])->name('.sessions.revoke');
+            Route::post('/terminals', [DeviceSecurityController::class, 'storeTerminal'])->name('.terminals.store');
+            Route::post('/business-policies', [DeviceSecurityController::class, 'saveBusinessPolicy'])->name('.business-policies.save');
+            Route::put('/settings', [DeviceSecurityController::class, 'updateSettings'])->name('.settings');
+            Route::post('/simulate', [DeviceSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/file-integrity')->name('security.file-integrity')->group(function () {
+            Route::get('/', [FileIntegrityController::class, 'index']);
+            Route::post('/baselines', [FileIntegrityController::class, 'createBaseline'])->name('.baselines.store');
+            Route::post('/scans', [FileIntegrityController::class, 'runScan'])->name('.scans.run');
+            Route::post('/findings/{id}/review', [FileIntegrityController::class, 'reviewFinding'])->whereNumber('id')->name('.findings.review');
+            Route::put('/settings', [FileIntegrityController::class, 'updateSettings'])->name('.settings');
+        });
+
+        Route::prefix('security/database')->name('security.database')->group(function () {
+            Route::get('/', [DatabaseSecurityController::class, 'index']);
+            Route::post('/simulate', [DatabaseSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/vulnerabilities')->name('security.vulnerabilities')->group(function () {
+            Route::get('/', [VulnerabilityController::class, 'index']);
+            Route::post('/scans', [VulnerabilityController::class, 'runScan'])->name('.scans.run');
+            Route::get('/sbom/download', [VulnerabilityController::class, 'downloadSbom'])->name('.sbom.download');
+        });
+    });
 
         Route::prefix('security/geo-restrictions')->name('security.geo')->group(function () {
             Route::get('/', [GeoSecurityController::class, 'index']);
@@ -154,5 +524,109 @@ Route::prefix('admin')
             Route::post('/policies/{policy}/monitor-only', [GeoSecurityController::class, 'monitorOnlyPolicy'])->whereNumber('policy')->name('.policies.monitor-only');
             Route::post('/policies/{policy}/archive', [GeoSecurityController::class, 'archivePolicy'])->whereNumber('policy')->name('.policies.archive');
             Route::post('/simulate', [GeoSecurityController::class, 'simulate'])->name('.simulate');
+            Route::prefix('security/cloudflare')->name('security.cloudflare')->group(function () {
+            Route::get('/', [CloudflareSecurityController::class, 'index']);
+            Route::post('/connection', [CloudflareSecurityController::class, 'saveConnection'])->name('.connection');
+            Route::delete('/token', [CloudflareSecurityController::class, 'removeToken'])->name('.token.remove');
+            Route::post('/rules', [CloudflareSecurityController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [CloudflareSecurityController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::delete('/rules/{id}', [CloudflareSecurityController::class, 'destroyRule'])->whereNumber('id')->name('.rules.destroy');
+            Route::post('/sync', [CloudflareSecurityController::class, 'syncNow'])->name('.sync');
+        });
+
+        Route::prefix('security/auto-blocking')->name('security.auto-blocking')->group(function () {
+            Route::get('/', [AutoBlockingController::class, 'index']);
+            Route::put('/settings', [AutoBlockingController::class, 'updateSettings'])->name('.settings');
+            Route::post('/rules', [AutoBlockingController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [AutoBlockingController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::post('/restrictions', [AutoBlockingController::class, 'storeRestriction'])->name('.restrictions.store');
+            Route::post('/restrictions/{id}/release', [AutoBlockingController::class, 'releaseRestriction'])->whereNumber('id')->name('.restrictions.release');
+            Route::post('/whitelist', [AutoBlockingController::class, 'storeWhitelist'])->name('.whitelist.store');
+            Route::delete('/whitelist/{id}', [AutoBlockingController::class, 'destroyWhitelist'])->whereNumber('id')->name('.whitelist.destroy');
+            Route::post('/simulate', [AutoBlockingController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/devices')->name('security.devices')->group(function () {
+            Route::get('/', [DeviceSecurityController::class, 'index']);
+            Route::post('/{id}/approve', [DeviceSecurityController::class, 'approve'])->whereNumber('id')->name('.approve');
+            Route::post('/{id}/reject', [DeviceSecurityController::class, 'reject'])->whereNumber('id')->name('.reject');
+            Route::post('/{id}/revoke', [DeviceSecurityController::class, 'revoke'])->whereNumber('id')->name('.revoke');
+            Route::post('/sessions/revoke', [DeviceSecurityController::class, 'revokeSession'])->name('.sessions.revoke');
+            Route::post('/terminals', [DeviceSecurityController::class, 'storeTerminal'])->name('.terminals.store');
+            Route::post('/business-policies', [DeviceSecurityController::class, 'saveBusinessPolicy'])->name('.business-policies.save');
+            Route::put('/settings', [DeviceSecurityController::class, 'updateSettings'])->name('.settings');
+            Route::post('/simulate', [DeviceSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/file-integrity')->name('security.file-integrity')->group(function () {
+            Route::get('/', [FileIntegrityController::class, 'index']);
+            Route::post('/baselines', [FileIntegrityController::class, 'createBaseline'])->name('.baselines.store');
+            Route::post('/scans', [FileIntegrityController::class, 'runScan'])->name('.scans.run');
+            Route::post('/findings/{id}/review', [FileIntegrityController::class, 'reviewFinding'])->whereNumber('id')->name('.findings.review');
+            Route::put('/settings', [FileIntegrityController::class, 'updateSettings'])->name('.settings');
+        });
+
+        Route::prefix('security/database')->name('security.database')->group(function () {
+            Route::get('/', [DatabaseSecurityController::class, 'index']);
+            Route::post('/simulate', [DatabaseSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/vulnerabilities')->name('security.vulnerabilities')->group(function () {
+            Route::get('/', [VulnerabilityController::class, 'index']);
+            Route::post('/scans', [VulnerabilityController::class, 'runScan'])->name('.scans.run');
+            Route::get('/sbom/download', [VulnerabilityController::class, 'downloadSbom'])->name('.sbom.download');
+        });
+    });
+        Route::prefix('security/cloudflare')->name('security.cloudflare')->group(function () {
+            Route::get('/', [CloudflareSecurityController::class, 'index']);
+            Route::post('/connection', [CloudflareSecurityController::class, 'saveConnection'])->name('.connection');
+            Route::delete('/token', [CloudflareSecurityController::class, 'removeToken'])->name('.token.remove');
+            Route::post('/rules', [CloudflareSecurityController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [CloudflareSecurityController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::delete('/rules/{id}', [CloudflareSecurityController::class, 'destroyRule'])->whereNumber('id')->name('.rules.destroy');
+            Route::post('/sync', [CloudflareSecurityController::class, 'syncNow'])->name('.sync');
+        });
+
+        Route::prefix('security/auto-blocking')->name('security.auto-blocking')->group(function () {
+            Route::get('/', [AutoBlockingController::class, 'index']);
+            Route::put('/settings', [AutoBlockingController::class, 'updateSettings'])->name('.settings');
+            Route::post('/rules', [AutoBlockingController::class, 'storeRule'])->name('.rules.store');
+            Route::post('/rules/{id}/toggle', [AutoBlockingController::class, 'toggleRule'])->whereNumber('id')->name('.rules.toggle');
+            Route::post('/restrictions', [AutoBlockingController::class, 'storeRestriction'])->name('.restrictions.store');
+            Route::post('/restrictions/{id}/release', [AutoBlockingController::class, 'releaseRestriction'])->whereNumber('id')->name('.restrictions.release');
+            Route::post('/whitelist', [AutoBlockingController::class, 'storeWhitelist'])->name('.whitelist.store');
+            Route::delete('/whitelist/{id}', [AutoBlockingController::class, 'destroyWhitelist'])->whereNumber('id')->name('.whitelist.destroy');
+            Route::post('/simulate', [AutoBlockingController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/devices')->name('security.devices')->group(function () {
+            Route::get('/', [DeviceSecurityController::class, 'index']);
+            Route::post('/{id}/approve', [DeviceSecurityController::class, 'approve'])->whereNumber('id')->name('.approve');
+            Route::post('/{id}/reject', [DeviceSecurityController::class, 'reject'])->whereNumber('id')->name('.reject');
+            Route::post('/{id}/revoke', [DeviceSecurityController::class, 'revoke'])->whereNumber('id')->name('.revoke');
+            Route::post('/sessions/revoke', [DeviceSecurityController::class, 'revokeSession'])->name('.sessions.revoke');
+            Route::post('/terminals', [DeviceSecurityController::class, 'storeTerminal'])->name('.terminals.store');
+            Route::post('/business-policies', [DeviceSecurityController::class, 'saveBusinessPolicy'])->name('.business-policies.save');
+            Route::put('/settings', [DeviceSecurityController::class, 'updateSettings'])->name('.settings');
+            Route::post('/simulate', [DeviceSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/file-integrity')->name('security.file-integrity')->group(function () {
+            Route::get('/', [FileIntegrityController::class, 'index']);
+            Route::post('/baselines', [FileIntegrityController::class, 'createBaseline'])->name('.baselines.store');
+            Route::post('/scans', [FileIntegrityController::class, 'runScan'])->name('.scans.run');
+            Route::post('/findings/{id}/review', [FileIntegrityController::class, 'reviewFinding'])->whereNumber('id')->name('.findings.review');
+            Route::put('/settings', [FileIntegrityController::class, 'updateSettings'])->name('.settings');
+        });
+
+        Route::prefix('security/database')->name('security.database')->group(function () {
+            Route::get('/', [DatabaseSecurityController::class, 'index']);
+            Route::post('/simulate', [DatabaseSecurityController::class, 'simulate'])->name('.simulate');
+        });
+
+        Route::prefix('security/vulnerabilities')->name('security.vulnerabilities')->group(function () {
+            Route::get('/', [VulnerabilityController::class, 'index']);
+            Route::post('/scans', [VulnerabilityController::class, 'runScan'])->name('.scans.run');
+            Route::get('/sbom/download', [VulnerabilityController::class, 'downloadSbom'])->name('.sbom.download');
         });
     });

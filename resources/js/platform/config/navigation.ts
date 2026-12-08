@@ -152,6 +152,42 @@ export const PLATFORM_NAV_SECTIONS: NavSection[] = [
                         permission: 'security.sessions.view',
                     },
                     {
+                        id: 'security_cloudflare',
+                        label: 'Cloudflare Firewall',
+                        href: '/admin/security/cloudflare',
+                        permission: 'security.sessions.view',
+                    },
+                    {
+                        id: 'security_auto_blocking',
+                        label: 'Automatic IP Protection',
+                        href: '/admin/security/auto-blocking',
+                        permission: 'security.sessions.view',
+                    },
+                    {
+                        id: 'security_devices',
+                        label: 'Device & Session Security',
+                        href: '/admin/security/devices',
+                        permission: 'security.sessions.view',
+                    },
+                    {
+                        id: 'security_file_integrity',
+                        label: 'File Integrity Monitoring',
+                        href: '/admin/security/file-integrity',
+                        permission: 'security.sessions.view',
+                    },
+                    {
+                        id: 'security_database',
+                        label: 'Database & Tenant Security',
+                        href: '/admin/security/database',
+                        permission: 'security.sessions.view',
+                    },
+                    {
+                        id: 'security_vulnerabilities',
+                        label: 'Vulnerability Management',
+                        href: '/admin/security/vulnerabilities',
+                        permission: 'security.sessions.view',
+                    },
+                    {
                         id: 'security_live_monitoring',
                         label: 'Live Threat Monitoring',
                         href: '/admin/security/live-monitoring',
